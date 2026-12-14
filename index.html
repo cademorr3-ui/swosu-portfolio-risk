@@ -269,7 +269,7 @@ const RF=0.04;
 const SC=[['2008 financial crisis',-.51,.06,.04,0],['2020 Covid crash',-.34,.03,-.04,0],['2022 rate shock',-.25,-.17,-.02,-.1],['Tech sell-off',-.1,.02,.02,-.2],['Market correction',-.1,.01,.02,0]];
 const SAMPLE={value:250000,comfort:[45,60],holdings:[{t:'AAPL',pct:18},{t:'MSFT',pct:14},{t:'NVDA',pct:12},{t:'VTI',pct:15},{t:'VXUS',pct:10},{t:'TSLA',pct:6},{t:'BND',pct:12},{t:'GLD',pct:5}]};
 
-let U=null,RR=null,saved=null,draft=null,ref=null,canWrite=true,saving=false,usingSample=false;
+let U=null,RR=null,saved=null,draft=null,ref=null,reqRef=null,req=null,baseStatus='',canWrite=true,saving=false,usingSample=false;
 const undoStack=[];
 
 const money=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
@@ -482,9 +482,13 @@ async function write(doc,okMsg){
   finally{saving=false;syncButtons()}
 }
 const save=async()=>{if(!draft)return;const d=norm(draft);const prev=clone(saved);
-  if(await write(d,'Saved for the group at')){undoStack.push(prev);draft=null;saved=d;buildEditor();syncButtons();renderAll()}};
+  if(await write(d,'Saved for the group at')){undoStack.push(prev);draft=null;saved=d;buildEditor();syncButtons();renderAll();requestRefresh(d)}};
+async function requestRefresh(pf){if(!reqRef)return;const tickers=pf.holdings.map(h=>h.t);
+  try{await reqRef.set({at:new Date().toISOString(),tickers,missing:tickers.filter(t=>!U?.t?.[t])})}catch(e){}}
+function showStatus(){const st=$('status');if(!baseStatus)return;const at=req?.at?new Date(req.at):null,asOf=U?new Date(U.asOf):null;
+  st.textContent=at&&!isNaN(at)&&asOf&&at>asOf?`${baseStatus.replace(/ Ask Claude to refresh\.$/,'')} Data refresh requested ${at.toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}; the figures update when Claude publishes new data.`:baseStatus}
 $('save').addEventListener('click',save);$('save2').addEventListener('click',save);
-$('undo').addEventListener('click',async()=>{const prev=undoStack[undoStack.length-1];if(!prev)return;if(await write(prev,'Restored the previous version at')){undoStack.pop();draft=null;saved=prev;buildEditor();syncButtons();renderAll()}});
+$('undo').addEventListener('click',async()=>{const prev=undoStack[undoStack.length-1];if(!prev)return;if(await write(prev,'Restored the previous version at')){undoStack.pop();draft=null;saved=prev;buildEditor();syncButtons();renderAll();requestRefresh(prev)}});
 $('horizon').addEventListener('change',renderAll);
 
 async function load(){
@@ -502,7 +506,7 @@ async function load(){
     const r=JSON.parse(new TextDecoder().decode(buf));if(!r?.r?.[U.bench]||!Array.isArray(r.dates))throw 0;
     RR=r;
     const when=new Date(U.asOf),w=isNaN(when)?'':when.toLocaleString([],{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
-    st.textContent=`${Object.keys(U.t).length} stocks and funds from ${String(U.source||'Yahoo Finance')}, as of ${w}. Ask Claude to refresh.`;
+    baseStatus=`${Object.keys(U.t).length} stocks and funds from ${String(U.source||'Yahoo Finance')}, as of ${w}. Ask Claude to refresh.`;showStatus();
     $('srcNote').textContent=`Prices and statistics from ${String(U.source||'Yahoo Finance')}, last refreshed by Claude ${w}.`;
     buildEditor();renderAll();
   }catch(e){st.textContent='Market data could not be loaded. Ask Claude to refresh it.'}
@@ -515,7 +519,8 @@ function useSample(why){usingSample=true;saved=norm(SAMPLE);buildEditor();syncBu
   try{db=await window.claude?.use?.('db')}catch(e){db=null}
   if(!db){useSample('Shared saving isn\'t available in this view, so this is the sample portfolio. Edits preview here but can\'t be saved.');return}
   try{const u=await window.claude.use('user');const w=u?await u.can('data.write'):null;if(w===false){canWrite=false;edMsg('You can view this portfolio. Ask the owner for Contributor access to edit it.')}}catch(e){}
-  ref=db.doc('portfolio/main');
+  ref=db.doc('portfolio/main');reqRef=db.doc('refresh/request');
+  reqRef.onSnapshot(snap=>{req=snap.exists?snap.data():null;showStatus()},()=>{});
   let fresh=false;
   const timer=setTimeout(()=>{if(!fresh)edMsg(saved?'The shared portfolio may be out of date: it can\'t be reached right now.':'The shared portfolio can\'t be reached yet.')},10000);
   ref.onSnapshot(snap=>{
