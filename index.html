@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SWOSU Portfolio Risk</title>
+<meta name="claude:search" content="A live portfolio risk assessment app for the SWOSU Investment Group. Members look up any S&P 500 stock or common ETF, see its statistics, set an allocation percentage, and every figure recalculates from real price history: a round risk score gauge with a comfort range, volatility, value at risk, beta, drawdown and Sharpe ratio, a holdings table, a nine-square equity style box, allocation bars, stress tests, a correlation heatmap and risk flags. White layout under a deep blue header; an investment risk dashboard or analyzer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool, newspaper graphics-desk calm
+   IDEA an advisor's risk meter: a dial with the portfolio's score against the group's comfort range
+   PICTURE a round risk gauge open at the bottom, four bands, comfort range pill, pointer and big score
+   COLOUR SWOSU Bulldog Blue (PMS 541) header band and lead marks, Cool Gray 6 support, white ground; green/amber/red only for risk levels
+   TYPE Figtree 800 for titles and figures, Figtree for text
+   LAYOUT blue title bar; gauge card left with verdict and key figures right; two columns of panels; editor full width; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef0f3);--mute:light-dark(#5b626c,#9aa3ae);--panel:light-dark(#f5f6f7,#161a21);--rule:light-dark(#e2e4e7,#262c35);--red:#e6261f;--blue:light-dark(#003c71,#6fa3e0);--brand:#003c71;--gray:#a7a8aa;--track:light-dark(#dfe2e6,#2b323c);--amber:#ffb400;--green:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--brand);color:#fff;border-bottom:6px solid var(--gray);padding-block:18px}
+.org{display:block;font-size:15px;font-weight:600;color:#c9d6e6;letter-spacing:0;margin-bottom:4px}
+header a.btn{border-color:#fff;color:#fff;background:#fff;color:var(--brand)}
+header select{background:#fff;color:#003c71;border-color:#fff}
+header nav a{color:#fff}
+header nav a:hover,header nav a.on{background:rgba(255,255,255,.16)}
+header :focus-visible{outline-color:#fff}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;text-wrap:balance}
+h2{font-size:20px;line-height:1.2;font-weight:800;margin:0 0 4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,button,input{font:inherit;font-size:16px;color:var(--ink)}
+select,input{min-height:44px;border:1.5px solid var(--rule);background:var(--bg);border-radius:8px;padding:0 10px}
+button,a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);font-weight:600;cursor:pointer;text-decoration:none;color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg)}
+button:hover{background:var(--panel)}button.primary:hover{opacity:.88;background:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+nav.scroll{display:flex;gap:4px;overflow-x:auto;margin-top:14px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px;border-radius:999px}
+.ov{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.meter{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px 20px 12px}
+.meter h2{font-size:17px;margin:0}
+.meter svg{display:block;width:100%;height:auto;max-width:300px;margin:4px auto 0}
+.mt{width:100%;font-size:15px;margin-top:4px;border-top:1.5px solid var(--ink)}
+.mt td{padding:7px 0}.mt td+td{text-align:right;font-weight:800}
+.verdict h2{font-size:clamp(24px,3.2vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+.tag{display:inline-block;font-size:14px;font-weight:600;color:#fff;border-radius:999px;padding:3px 12px;margin-bottom:10px}
+svg text{font-family:Figtree,system-ui,sans-serif}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:0;border-top:3px solid var(--blue);margin-top:8px}
+.kpi{padding:14px 16px 12px 0;border-bottom:1px solid var(--rule)}
+.kpi .l{font-size:14px;color:var(--mute)}
+.kpi .v{font-size:28px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.kpi .d{font-size:13px;color:var(--mute)}
+.up{color:var(--red)!important}.down{color:var(--green)!important}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:18px}
+.stackcol{display:grid;gap:20px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--blue);padding:8px 6px}
+td{border-bottom:1px solid var(--rule);padding:9px 6px;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tk{font-weight:800}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.4em;gap:10px;align-items:center;font-size:15px}
+.track{height:14px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:7px;overflow:hidden}
+.bar{height:100%;border-radius:7px}
+.row .val{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.heat{display:grid;gap:3px;font-size:13px}
+.heat div{display:grid;place-items:center;min-height:38px;border-radius:4px;font-variant-numeric:tabular-nums}
+.heat .h{font-weight:800;background:none}
+.flags{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.flags li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--rule)}
+.flags b{display:block}
+.flags span{color:var(--mute);font-size:14px}
+.sev{width:14px;height:14px;border-radius:50%;margin-top:5px;border:3px solid}
+.sbox{display:grid;grid-template-columns:3.6em repeat(3,minmax(0,1fr));gap:4px;font-size:13px;max-width:420px}
+.sbox div{display:grid;place-items:center;border-radius:6px}
+.sbox .c{aspect-ratio:1.25;font-size:clamp(16px,2.2vw,22px);font-weight:800;border:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.sbox .c.top{outline:3px solid var(--ink);outline-offset:-3px}
+.sbox .h{color:var(--mute);font-weight:600;min-height:28px}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.empty{color:var(--mute);font-size:15px;padding:8px 0}
+#status{font-size:14px;color:#e6edf5;min-height:1.4em;margin:8px 0 0}
+.efields{display:flex;flex-wrap:wrap;gap:12px 20px;margin:16px 0}
+.efields label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:600}
+.efields input{width:9em}
+.ed td{padding:6px 4px;white-space:normal}
+.ed input{width:6.5em;text-align:right}
+.mute{color:var(--mute)}
+.ed .x{min-width:44px;padding:0;justify-content:center;border-color:var(--rule)}
+#dirty{position:sticky;bottom:0;z-index:5;background:var(--brand);color:#fff;padding:10px max(5vw,16px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;font-weight:600}
+#dirty[hidden]{display:none}
+#dirty button{border-color:#fff;color:#fff;background:transparent}
+#dirty button.primary{background:#fff;color:var(--brand)}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--rule)}
+footer p{margin:0 0 6px;max-width:80ch}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.ov{grid-template-columns:minmax(0,1fr)}.meter{max-width:420px;width:100%;margin:0 auto}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.hide-s{display:none}.row{grid-template-columns:7.5em minmax(0,1fr) 4em}}
+@media(prefers-reduced-motion:no-preference){#ptr{animation:sweep 1s cubic-bezier(.2,.8,.2,1) both}@keyframes sweep{from{transform:rotate(-135deg)}}}
+.edgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:16px}
+h3{font-size:17px;margin:0 0 10px}
+.look{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+.look label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:600}
+#q{width:9em;text-transform:uppercase}#qpct{width:7em}
+.card{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:16px}
+.ch span{display:block;color:var(--mute);font-size:14px}.cn{font-size:20px;line-height:1.2}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(9em,1fr));gap:12px 16px;margin:14px 0}
+.stats dt{font-size:13px;color:var(--mute)}.stats dd{margin:0;font-size:20px;font-weight:800;white-space:nowrap}.stats small{font-size:13px;color:var(--mute)}
+.rng{font-size:13px;color:var(--mute)}.rt{position:relative;height:6px;background:var(--track);border-radius:3px;margin:8px 0 4px}
+.rt i{position:absolute;top:-5px;width:4px;height:16px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}.rl{display:flex;justify-content:space-between}
+.impact{margin-top:14px;padding:12px;border-radius:8px;background:var(--panel);border-left:4px solid var(--gray);font-size:15px}
+.impact.worse{border-left-color:#c2410c}.impact.better{border-left-color:#00804a}.impact span{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+#hold tr[data-t]{cursor:pointer}#hold tr[data-t]:hover{background:var(--bg)}
+@media(max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <h1><span class="org">SWOSU Investment Group</span>Portfolio risk</h1>
+      <div class="actions">
+        <select id="horizon" aria-label="Look-back period"><option value="252">Last 1 year</option><option value="2000" selected>Last 3 years</option></select>
+        <a class="btn" href="#edit">Edit holdings</a>
+      </div>
+    </div>
+    <nav class="scroll" aria-label="Sections">
+      <a href="#overview">Overview</a><a href="#holdings">Holdings</a><a href="#stylebox">Style box</a><a href="#allocation">Allocation</a><a href="#stress">Stress tests</a><a href="#correlation">Correlation</a><a href="#flags">Risk flags</a><a href="#edit">Edit</a>
+    </nav>
+    <p id="status" role="status">Loading prices and the group's portfolio…</p>
+  </div>
+</header>
+
+<main>
+<section class="band" id="overview">
+  <div class="wrap ov">
+    <div class="meter">
+      <h2>Portfolio risk score</h2>
+      <svg id="gauge" viewBox="0 0 320 290" role="img" aria-label="Risk score gauge"></svg>
+      <table class="mt"><tbody>
+        <tr><td>Risk score</td><td id="mScore">–</td></tr>
+        <tr><td>Risk level</td><td id="mLevel">–</td></tr>
+        <tr><td>Risk comfort range</td><td id="mRange">–</td></tr>
+      </tbody></table>
+    </div>
+    <div>
+      <div class="verdict">
+        <span class="tag" id="tag" hidden></span>
+        <h2 id="verdict">Working out the portfolio's risk…</h2>
+        <p class="sub" id="summary"></p>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <p class="note">Score = annual volatility × 4, capped at 100, on a gauge modelled on Morningstar's Portfolio Risk Score meter; band edges are approximate. The comfort range is the group's own target.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap grid">
+    <div class="stackcol">
+      <div class="panel" id="holdings">
+        <h2>Holdings</h2>
+        <p class="sub">Weight, volatility, beta and share of total risk. Select a row for its statistics.</p>
+        <div class="scroll"><table>
+          <thead><tr><th>Ticker</th><th class="hide-s">Name</th><th class="hide-s">Sector</th><th class="n">Weight</th><th class="n">Value</th><th class="n">Vol</th><th class="n">Beta</th><th class="n">Risk share</th></tr></thead>
+          <tbody id="hold"></tbody>
+        </table></div>
+      </div>
+      <div class="panel" id="stress">
+        <h2>Stress tests</h2>
+        <p class="sub">Estimated loss if each scenario's market moves repeated today, using each holding's beta</p>
+        <div class="rows" id="stressRows"></div>
+      </div>
+    </div>
+    <div class="stackcol">
+      <div class="panel" id="stylebox">
+        <h2>Style box</h2>
+        <p class="sub">Share of stock holdings by company size and style</p>
+        <div class="sbox" id="sbox"></div>
+        <p class="sub" id="sboxNote" style="margin:12px 0 0"></p>
+      </div>
+      <div class="panel" id="allocation">
+        <h2>Allocation</h2>
+        <p class="sub">By asset class</p>
+        <div class="rows" id="alloc"></div>
+        <p class="sub" style="margin:18px 0 10px">By sector (stocks and stock funds)</p>
+        <div class="rows" id="sector"></div>
+      </div>
+      <div class="panel" id="correlation">
+        <h2>Correlation</h2>
+        <p class="sub" id="corrSub">Largest holdings, daily returns</p>
+        <div class="scroll"><div class="heat" id="heat"></div></div>
+      </div>
+      <div class="panel" id="flags">
+        <h2>Risk flags</h2>
+        <p class="sub">What to look at first</p>
+        <ul class="flags" id="flagList"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="edit" style="padding-top:0">
+  <div class="wrap"><div class="panel">
+    <div class="top">
+      <div><h2>Edit portfolio</h2><p class="sub" style="margin:0">Every figure above updates as you type. Save to share the changes with the group.</p></div>
+      <div class="actions">
+        <button id="undo" disabled>Undo last save</button>
+        <button id="discard" disabled>Discard changes</button>
+        <button id="save" class="primary" disabled>Save for group</button>
+      </div>
+    </div>
+    <div class="edgrid">
+      <div>
+        <h3>Look up a stock or fund</h3>
+        <div class="look">
+          <label for="q">Ticker<input id="q" list="tickers" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. CLX"></label>
+          <label for="qpct">Allocation %<input id="qpct" type="number" min="0" max="100" step="0.5" value="5" inputmode="decimal"></label>
+          <button id="qadd" class="primary" disabled>Add to portfolio</button>
+        </div>
+        <datalist id="tickers"></datalist>
+        <div id="card" class="card"><p class="empty">Type a ticker to see its statistics and what adding it would do to the risk score. The data covers the S&amp;P 500 and common ETFs.</p></div>
+      </div>
+      <div>
+        <h3>Holdings</h3>
+        <div class="efields">
+          <label for="pval">Portfolio value ($)<input id="pval" type="number" min="0" step="1000" inputmode="decimal"></label>
+          <label for="cLo">Comfort range from<input id="cLo" type="number" min="0" max="100" step="1"></label>
+          <label for="cHi">to<input id="cHi" type="number" min="0" max="100" step="1"></label>
+        </div>
+        <table class="ed">
+          <thead><tr><th>Ticker</th><th class="hide-s">Sector</th><th class="n">Allocation %</th><th><span hidden>Remove</span></th></tr></thead>
+          <tbody id="edRows"></tbody>
+          <tfoot><tr><td colspan="4" id="edTotal"></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+    <p class="note" id="edMsg" role="status"></p>
+  </div></div>
+</section>
+</main>
+
+<div id="dirty" hidden><span>Previewing unsaved changes</span><span class="actions"><button id="discard2">Discard</button><button id="save2" class="primary">Save for group</button></span></div>
+
+<footer class="band"><div class="wrap">
+  <p id="srcNote">Prices and statistics from Yahoo Finance, refreshed by Claude on request.</p>
+  <p>Covers the S&amp;P 500 and common ETFs. Stock size uses market cap (large $15B+, mid $3–15B); style ranks forward P/E, price/book, revenue growth and dividend yield across the S&amp;P 500; fund size and style come from their category. Volatility, beta, drawdown, Sharpe ratio (4% risk-free rate) and correlations use daily returns over the chosen period at today's weights. Value at risk is parametric (1.645 × daily volatility). Stress tests apply each scenario's approximate market, bond and gold moves: 2008 (stocks −51%), 2020 (−34%), 2022 (stocks −25%, bonds −17%), a 20% tech sell-off and a 10% correction.</p>
+  <p>SWOSU Investment Group · for education and discussion, not investment advice.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CLSNAME={Equity:'Stocks',ETF:'Stock funds',Bond:'Bonds',Commodity:'Commodities',Cash:'Cash'};
+const CLSCOL={Equity:'var(--blue)',ETF:'var(--green)',Bond:'var(--amber)',Commodity:'var(--red)',Cash:'var(--gray)'};
+const SIZES=['Large','Mid','Small'],STYLES=['Value','Blend','Growth'];
+const BROAD=['Diversified','International','Fixed income','Commodities'];
+const BANDS=[['Conservative',0,15],['Moderate',15,50],['Aggressive',50,85],['Very Aggressive',85,101]];
+const RF=0.04;
+const SC=[['2008 financial crisis',-.51,.06,.04,0],['2020 Covid crash',-.34,.03,-.04,0],['2022 rate shock',-.25,-.17,-.02,-.1],['Tech sell-off',-.1,.02,.02,-.2],['Market correction',-.1,.01,.02,0]];
+const SAMPLE={value:250000,comfort:[45,60],holdings:[{t:'AAPL',pct:18},{t:'MSFT',pct:14},{t:'NVDA',pct:12},{t:'VTI',pct:15},{t:'VXUS',pct:10},{t:'TSLA',pct:6},{t:'BND',pct:12},{t:'GLD',pct:5}]};
+
+let U=null,RR=null,saved=null,draft=null,ref=null,canWrite=true,saving=false,usingSample=false;
+const undoStack=[];
+
+const money=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
+const big=n=>n>=1e12?'$'+(n/1e12).toFixed(2)+'T':n>=1e9?'$'+(n/1e9).toFixed(1)+'B':n>=1e6?'$'+(n/1e6).toFixed(0)+'M':money(n);
+const pct=(x,d=1)=>(x<0?'−':'')+Math.abs(x*100).toFixed(d)+'%';
+const num=(x,d=1)=>x==null||!isFinite(x)?'–':(+x).toFixed(d);
+const clean=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9.\-^=]/g,'').replace('.','-').slice(0,12);
+const norm=v=>{
+  const hs=Array.isArray(v?.holdings)?v.holdings:[];
+  const c=Array.isArray(v?.comfort)?v.comfort:[45,60];
+  const lo=Math.max(0,Math.min(100,+c[0]||0)),hi=Math.max(lo,Math.min(100,+c[1]||0));
+  const seen=new Set();
+  return {value:Math.max(0,+v?.value||0),comfort:[lo,hi],holdings:hs.slice(0,80).map(h=>({t:clean(h?.t),pct:Math.max(0,Math.min(100,+h?.pct||0))})).filter(h=>h.t&&!seen.has(h.t)&&seen.add(h.t))};
+};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const cur=()=>draft||saved;
+const info=t=>U?.t?.[t]||null;
+
+const mean=a=>a.reduce((s,x)=>s+x,0)/(a.length||1);
+const cov=(a,b)=>{const ma=mean(a),mb=mean(b);let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-ma)*(b[i]-mb);return s/((a.length-1)||1)};
+const corr=(a,b)=>{const d=Math.sqrt(cov(a,a)*cov(b,b));return d?cov(a,b)/d:0};
+const maxDD=p=>{let v=1,pk=1,m=0;for(const x of p){v*=1+x;if(v>pk)pk=v;m=Math.min(m,v/pk-1)}return m};
+const stats=(p,total)=>{const vd=cov(p,p),vol=Math.sqrt(vd*252),ann=mean(p)*252;return {vol,score:Math.round(Math.min(100,vol*400)),mdd:maxDD(p),sharpe:vol?(ann-RF)/vol:0,var95:1.645*Math.sqrt(vd)*total}};
+const level=s=>BANDS.find(([,lo,hi])=>s>=lo&&s<hi)[0];
+const horizonN=()=>Math.min(+$('horizon').value,RR.dates.length-1);
+const rcache={};
+const rets=t=>{const N=horizonN(),k=t+'|'+N;if(!rcache[k]){const a=RR.r[t];rcache[k]=a?a.slice(-N).map(x=>x/1e4):null}return rcache[k]};
+
+function compute(pf){
+  const br=rets(U.bench),vb=cov(br,br),V=pf.value;
+  const sum=pf.holdings.reduce((s,h)=>s+h.pct,0),scale=sum>100?100/sum:1;
+  const rows=pf.holdings.map(h=>{const u=info(h.t),r=u?rets(h.t):null,ok=!!(u&&r&&u.p);const w=h.pct/100*scale;
+    return {t:h.t,pct:h.pct,ok,u:u||{},name:u?.n||'',cls:u?.cls||'Equity',sector:u?.sec||'Other',size:u?.size||'',style:u?.style||'',w,value:w*V,r,day:ok&&u.pc?w*V*(1-u.pc/u.p):0}});
+  const cashW=Math.max(0,1-rows.reduce((s,r)=>s+r.w,0));
+  const live=rows.filter(r=>r.ok&&r.w>0);
+  const p=br.map((_,t)=>live.reduce((s,r)=>s+r.w*r.r[t],0));
+  const vp=cov(p,p);
+  live.forEach(r=>{r.vol=Math.sqrt(cov(r.r,r.r)*252);r.rc=vp?r.w*cov(r.r,p)/vp:0;r.beta=vb?cov(r.r,br)/vb:1});
+  const S=stats(p,V),B=stats(br,V);S.beta=vb?cov(p,br)/vb:0;
+  const shock=(r,s)=>r.cls==='Bond'?s[2]:r.cls==='Commodity'?s[3]:s[1]*Math.max(0,Math.min(2.5,r.beta))+(r.sector==='Technology'?s[4]:0);
+  const stress=SC.map(s=>[s[0],live.reduce((a,r)=>a+r.w*shock(r,s),0)]);
+  return {rows,live,V,sum,cashW,S,B,stress,score:live.length?S.score:null,day:rows.reduce((s,r)=>s+r.day,0)};
+}
+
+const bars=(id,d,max)=>{$(id).innerHTML=d.length?d.map(([l,v,c])=>`<div class="row"><span>${esc(l)}</span><div class="track"><div class="bar" style="width:${Math.min(100,Math.abs(v)/max*100)}%;background:${c}"></div></div><span class="val">${pct(v)}</span></div>`).join(''):'<p class="empty">Nothing to show yet.</p>'};
+
+function gauge(score,comfort){
+  const cx=160,cy=150,ang=v=>-135+270*Math.min(100,v)/100;
+  const pt=(v,r)=>{const t=ang(v)*Math.PI/180;return [(cx+r*Math.sin(t)).toFixed(1),(cy-r*Math.cos(t)).toFixed(1)]};
+  const arc=(a,b,r)=>{const p=pt(a,r),q=pt(b,r);return `M${p[0]} ${p[1]}A${r} ${r} 0 ${(b-a)*2.7>180?1:0} 1 ${q[0]} ${q[1]}`};
+  let s=`<defs><path id="lab" d="${arc(0,100,134)}"/></defs>`;
+  s+=`<path d="${arc(0,100,122)}" fill="none" stroke="var(--gray)" stroke-width="2" stroke-linecap="round"/>`;
+  s+=`<path d="${arc(0,100,100)}" fill="none" stroke="var(--track)" stroke-width="26"/>`;
+  s+=BANDS.slice(1).map(([,lo])=>{const p=pt(lo,86),q=pt(lo,114);return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="var(--panel)" stroke-width="3"/>`}).join('');
+  if(comfort[1]>comfort[0])s+=`<path d="${arc(comfort[0],comfort[1],100)}" fill="none" stroke="var(--blue)" stroke-width="16" stroke-linecap="round"/>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="80" fill="var(--bg)" stroke="var(--rule)" stroke-width="1.5"/>`;
+  if(score!=null)s+=`<g id="ptr" style="transform-origin:${cx}px ${cy}px"><path transform="rotate(${ang(score)} ${cx} ${cy})" d="M${cx} ${cy-91}l-8 13h16z" fill="var(--ink)"/></g>`;
+  s+=`<text x="${cx}" y="${cy+20}" text-anchor="middle" font-size="58" font-weight="500" fill="var(--ink)">${score??'–'}</text>`;
+  s+=BANDS.map(([n,lo,hi])=>{const on=score!=null&&score>=lo&&score<hi;return `<text font-size="14" fill="${on?'var(--ink)':'var(--mute)'}" font-weight="${on?800:500}"><textPath href="#lab" startOffset="${(lo+Math.min(hi,100))/2}%" text-anchor="middle">${n}</textPath></text>`}).join('');
+  const z=pt(0,100),h=pt(100,100);
+  s+=`<text x="${+z[0]+4}" y="${+z[1]+34}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mute)">0</text><text x="${+h[0]-6}" y="${+h[1]+34}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mute)">100</text>`;
+  const g=$('gauge');
+  g.innerHTML=g.dataset.last===String(score)?s.replace('<g id="ptr" style="','<g id="ptr" style="animation:none;'):s;g.dataset.last=String(score);
+  g.setAttribute('aria-label',score==null?'Risk score gauge':`Risk score ${score} of 100, ${level(score)}, comfort range ${comfort[0]} to ${comfort[1]}`);
+}
+
+function renderAll(){
+  const pf=cur();
+  if(!U||!RR||!pf)return;
+  const R=compute(pf),{S,B,live,rows,V,score}=R,[lo,hi]=pf.comfort;
+  const yrs=horizonN()>=500?'3-year':'1-year';
+  gauge(score,pf.comfort);
+  $('mScore').textContent=score??'–';$('mLevel').textContent=score==null?'–':level(score);$('mRange').textContent=`${lo}–${hi}`;
+  const tag=$('tag');
+  if(score==null){tag.hidden=true}
+  else{tag.hidden=false;const d=score>hi?score-hi:score<lo?lo-score:0;
+    tag.textContent=score>hi?`${d} point${d>1?'s':''} above comfort range`:score<lo?`${d} point${d>1?'s':''} below comfort range`:'Inside comfort range';
+    tag.style.background=score>hi?'#c2410c':score<lo?'var(--brand)':'#00804a'}
+  const sec={};live.filter(r=>r.cls==='Equity'||r.cls==='ETF').forEach(r=>sec[r.sector]=(sec[r.sector]||0)+r.w);
+  const topSec=Object.entries(sec).filter(([k])=>!BROAD.includes(k)).sort((a,b)=>b[1]-a[1])[0];
+  const topRc=[...live].sort((a,b)=>b.rc-a.rc)[0];
+  $('verdict').textContent=score==null?'Add holdings to see the risk score':
+    `${level(score)}: `+(topSec&&topSec[1]>.3?`${topSec[0].toLowerCase()} weighting is the main driver`:`${topRc.t} is the biggest single source of risk`);
+  const n=rows.length;
+  $('summary').textContent=`${money(V)} across ${n} holding${n===1?'':'s'}${R.cashW>.0005?` and ${pct(R.cashW)} cash`:''} · today ${R.day>=0?'+':''}${money(R.day)} (${R.day>=0?'+':''}${pct(V?R.day/V:0,2)}) · S&P 500 alone scores ${B.score}`;
+  const largest=[...rows].sort((a,b)=>b.w-a.w)[0];
+  const K=live.length?[
+    ['Volatility (annual)',pct(S.vol),`S&P 500: ${pct(B.vol)}`,S.vol>B.vol],
+    ['1-day VaR, 95%',money(S.var95),`${pct(V?S.var95/V:0)} of the portfolio`,false],
+    ['Beta vs S&P 500',S.beta.toFixed(2),S.beta>1?'Swings more than the market':'Swings less than the market',S.beta>1.1],
+    ['Max drawdown',pct(S.mdd),`S&P 500: ${pct(B.mdd)}`,S.mdd<B.mdd],
+    ['Sharpe ratio',S.sharpe.toFixed(2),`S&P 500: ${B.sharpe.toFixed(2)}`,S.sharpe<B.sharpe],
+    ['Largest position',pct(largest.w),largest.t,largest.w>.15]]:[];
+  $('kpis').innerHTML=K.map(([l,v,d,bad])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d${bad?' up':''}">${esc(d)}</div></div>`).join('');
+
+  $('hold').innerHTML=rows.length?[...rows].sort((a,b)=>b.w-a.w).map(r=>`<tr data-t="${esc(r.t)}" tabindex="0" title="Show ${esc(r.t)} statistics"><td class="tk"><span class="dot" style="background:${CLSCOL[r.cls]}"></span>${esc(r.t)}</td><td class="hide-s">${esc(r.name.slice(0,26))}</td><td class="hide-s">${esc(r.sector)}</td>`+
+    (r.ok?`<td class="n">${pct(r.w)}</td><td class="n">${money(r.value)}</td><td class="n">${r.vol!=null?pct(r.vol):'–'}</td><td class="n">${r.beta!=null?r.beta.toFixed(2):'–'}</td><td class="n${r.rc>r.w*1.25?' up':''}">${r.rc!=null?pct(r.rc):'–'}</td>`:`<td class="n">${pct(r.w)}</td><td class="n" colspan="4" style="color:var(--mute)">No data yet: ask Claude to refresh</td>`)+`</tr>`).join('')+
+    (R.cashW>.0005?`<tr><td class="tk"><span class="dot" style="background:var(--gray)"></span>Cash</td><td class="hide-s"></td><td class="hide-s"></td><td class="n">${pct(R.cashW)}</td><td class="n">${money(R.cashW*V)}</td><td class="n">–</td><td class="n">0.00</td><td class="n">0.0%</td></tr>`:''):
+    '<tr><td colspan="8" class="empty">No holdings yet. Look up a stock in the editor below.</td></tr>';
+
+  bars('stressRows',R.stress.map(([l,v])=>[l,v,v<-.2?'var(--red)':v<-.1?'var(--amber)':'var(--blue)']),Math.max(.3,...R.stress.map(s=>-s[1])));
+  const cls={};live.forEach(r=>cls[r.cls]=(cls[r.cls]||0)+r.w);if(R.cashW>.0005)cls.Cash=R.cashW;
+  const ca=Object.entries(cls).sort((a,b)=>b[1]-a[1]);
+  bars('alloc',ca.map(([k,v])=>[CLSNAME[k],v,CLSCOL[k]]),Math.max(.01,...ca.map(c=>c[1])));
+  const eq=Object.values(sec).reduce((a,b)=>a+b,0);
+  bars('sector',Object.entries(sec).map(([k,v])=>[k,eq?v/eq:0]).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,'var(--blue)']),1);
+
+  const box=[[0,0,0],[0,0,0],[0,0,0]];let bt=0;
+  live.filter(r=>(r.cls==='Equity'||r.cls==='ETF')&&SIZES.includes(r.size)&&STYLES.includes(r.style)).forEach(r=>{box[SIZES.indexOf(r.size)][STYLES.indexOf(r.style)]+=r.w;bt+=r.w});
+  const bp=box.map(row=>row.map(v=>bt?Math.round(v/bt*100):0)),bmax=Math.max(...bp.flat());
+  $('sbox').innerHTML='<div class="h"></div>'+STYLES.map(c=>`<div class="h">${c}</div>`).join('')+bp.map((row,i)=>`<div class="h">${SIZES[i]}</div>`+row.map((v,j)=>{const p=Math.round(8+(bmax?v/bmax:0)*82);return `<div class="c${v&&v===bmax?' top':''}" style="background:color-mix(in srgb,var(--blue) ${p}%,var(--bg));color:${p>45?'#fff':'inherit'}" title="${SIZES[i]} ${STYLES[j]}: ${v}% of stock holdings">${v}%</div>`}).join('')).join('');
+  if(bt){const bi=bp.flat().indexOf(bmax);$('sboxNote').textContent=`${bp[0].reduce((a,b)=>a+b,0)}% sits in large companies; the biggest square is ${SIZES[Math.floor(bi/3)].toLowerCase()} ${STYLES[bi%3].toLowerCase()} at ${bmax}%.`}
+  else $('sboxNote').textContent='Add stocks or stock funds to fill the grid.';
+
+  const top=[...live].sort((a,b)=>b.w-a.w).slice(0,5),heat=$('heat');
+  $('corrSub').textContent=`Largest holdings, ${yrs} daily returns`;
+  heat.style.gridTemplateColumns=`3.8em repeat(${top.length},minmax(3.2em,1fr))`;
+  const cell=v=>{const p=Math.round(Math.abs(v)*80),col=v>=0?'var(--red)':'var(--blue)';return `<div style="background:color-mix(in srgb,${col} ${p}%,transparent);color:${p>50?'#fff':'inherit'}">${v>.999?'1':v.toFixed(2)}</div>`};
+  const C=top.map(a=>top.map(b=>corr(a.r,b.r)));
+  heat.innerHTML=top.length>1?'<div class="h"></div>'+top.map(r=>`<div class="h">${esc(r.t)}</div>`).join('')+C.map((row,i)=>`<div class="h">${esc(top[i].t)}</div>`+row.map(cell).join('')).join(''):'<p class="empty">Needs at least two holdings with data.</p>';
+
+  const F=[];
+  if(R.sum>100.05)F.push(['var(--red)',`Allocations add up to ${num(R.sum)}%`,'The figures scale every holding down to fit 100%. Lower some allocations in the editor.']);
+  if(score!=null){
+    if(score>hi)F.push(['var(--red)',`Risk score ${score} is above the ${lo}–${hi} comfort range`,`Volatility of ${pct(S.vol)} a year; moving money toward bonds or cash would bring it down.`]);
+    else if(score<lo)F.push(['var(--blue)',`Risk score ${score} is below the ${lo}–${hi} comfort range`,'The portfolio is taking less risk than the group targets.']);
+    else F.push(['var(--green)',`Risk score ${score} is inside the ${lo}–${hi} comfort range`,'Overall risk matches the group\'s target.']);
+  }
+  if(topSec&&topSec[1]>.3)F.push(['var(--red)',`${topSec[0]} is ${pct(topSec[1],0)} of the portfolio`,'Holdings in one sector tend to fall together.']);
+  live.filter(r=>r.w>.15).forEach(r=>F.push(['var(--amber)',`${r.t} is above the 15% single-position limit`,`At ${pct(r.w)} of the portfolio it carries ${pct(r.rc)} of total risk.`]));
+  live.filter(r=>r.w<=.15&&r.rc>r.w*1.5&&r.rc>.08).forEach(r=>F.push(['var(--amber)',`${r.t} carries outsized risk`,`${pct(r.w)} of the money but ${pct(r.rc)} of the risk.`]));
+  for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++)if(C[i][j]>.85)F.push(['var(--amber)',`${top[i].t} and ${top[j].t} move almost together`,`Correlation ${C[i][j].toFixed(2)}: they add little diversification to each other.`]);
+  const bond=cls.Bond||0;if(score>hi&&bond<.15)F.push(['var(--amber)',`Bonds are only ${pct(bond,0)}`,'Little cushion if stocks fall.']);
+  F.push(R.cashW<.03?['var(--amber)',`Cash is ${pct(R.cashW,0)}`,'Under 3%: rebalancing may need forced sales.']:['var(--green)',`Cash buffer is ${pct(R.cashW,0)}`,'Enough to rebalance without selling.']);
+  rows.filter(r=>!r.ok).forEach(r=>F.push(['var(--blue)',`${r.t} has no data yet`,'It is left out of the figures until Claude refreshes the data with it included.']));
+  $('flagList').innerHTML=F.map(([c,t,s])=>`<li><i class="sev" style="border-color:${c}"></i><div><b>${esc(t)}</b><span>${esc(s)}</span></div></li>`).join('');
+  renderTotal(R);renderCard();
+}
+
+function fit(pf,keep,old){
+  const sum=pf.holdings.reduce((s,h)=>s+h.pct,0),k0=pf.holdings.find(h=>h.t===keep);if(sum<=100)return k0&&old!=null&&k0.pct<old?'The difference goes to cash.':k0&&k0.pct===old?'No change.':'Funded from cash.';
+  const k=pf.holdings.find(h=>h.t===keep),others=sum-(k?k.pct:0),room=100-(k?k.pct:0);
+  pf.holdings.forEach(h=>{if(h.t!==keep)h.pct=Math.round(h.pct*room/others*10)/10});
+  return 'Not enough cash, so the other holdings are trimmed proportionally.';
+}
+function trial(t,p){const pf=clone(cur());const h=pf.holdings.find(h=>h.t===t),old=h?h.pct:null;if(h)h.pct=p;else pf.holdings.push({t,pct:p});const how=fit(pf,t,old);return {pf,how}}
+
+function renderCard(){
+  const t=clean($('q').value),card=$('card'),btn=$('qadd'),p=Math.max(0,Math.min(100,+$('qpct').value||0));
+  if(!t||!U||!RR||!cur()){btn.disabled=true;return}
+  const u=info(t),held=cur().holdings.find(h=>h.t===t);
+  btn.disabled=false;btn.textContent=held?`Set to ${num(p)}%`:'Add to portfolio';
+  if(!u){card.innerHTML=`<p class="empty"><b>${esc(t)}</b> isn't in the data yet (it covers the S&amp;P 500 and common ETFs). You can still add it; ask Claude to refresh the data and it will be included.</p>`;return}
+  const r=rets(t),vol=r?Math.sqrt(cov(r,r)*252):null,br=rets(U.bench),beta=r?cov(r,br)/cov(br,br):null,mdd=r?maxDD(r):null;
+  const before=compute(cur()),{pf,how}=trial(t,p),after=compute(pf);
+  const chg=u.pc?u.p/u.pc-1:0,pos=u.hi>u.lo?(u.p-u.lo)/(u.hi-u.lo):.5;
+  const fund=u.cls!=='Equity';
+  const S=[
+    ['Price',`$${num(u.p,2)}`,`<span class="${chg>=0?'down':'up'}">${chg>=0?'+':''}${pct(chg,2)} today</span>`],
+    [fund?'Assets':'Market cap',u.cap?big(u.cap):'–',fund?esc(u.ind||''):`${esc(u.size||'')} ${esc(u.style||'').toLowerCase()}`],
+    ['Volatility',vol!=null?pct(vol):'–',`${horizonN()>=500?'3':'1'}-year, daily`],
+    ['Beta',beta!=null?beta.toFixed(2):'–',u.beta!=null?`Yahoo 5-year: ${num(u.beta,2)}`:'vs S&P 500'],
+    ['Max drawdown',mdd!=null?pct(mdd):'–','Over the period'],
+    ['Dividend yield',u.dy!=null?pct(u.dy,2):'–',fund&&u.er!=null?`Expense ratio ${pct(u.er,2)}`:''],
+    ...(fund?[]:[['P/E',num(u.pe),`Forward ${num(u.fpe)}`],['Price / book',u.pb>0?num(u.pb):'Negative',u.pb>0?'':'Book value below zero'],['Revenue growth',u.rg!=null?pct(u.rg):'–',u.pm!=null?`Profit margin ${pct(u.pm)}`:'']])];
+  const sb=before.score,sa=after.score,d=sa!=null&&sb!=null?sa-sb:0;
+  card.innerHTML=`<div class="ch"><div><b class="cn">${esc(u.n)}</b><span>${esc(t)} · ${esc(u.sec||'')}${!fund&&u.ind?' · '+esc(u.ind):''}</span></div></div>
+  <dl class="stats">${S.map(([l,v,s])=>`<div><dt>${l}</dt><dd>${v}</dd>${s?`<small>${s}</small>`:''}</div>`).join('')}</dl>
+  ${u.hi?`<div class="rng"><span>52-week range</span><div class="rt"><i style="left:${Math.max(0,Math.min(100,pos*100))}%"></i></div><span class="rl"><span>$${num(u.lo,2)}</span><span>$${num(u.hi,2)}</span></span></div>`:''}
+  <div class="impact ${d>0?'worse':d<0?'better':''}"><b>${held?`At ${num(p)}% instead of ${num(held.pct)}%`:`Adding ${num(p)}%`}: risk score ${sb??'–'} → ${sa??'–'}</b> (${d>0?'+':d<0?'−':''}${Math.abs(d)}) · volatility ${pct(before.S.vol)} → ${pct(after.S.vol)} · beta ${before.S.beta.toFixed(2)} → ${after.S.beta.toFixed(2)}<span>${how}${sa!=null?` New level: ${level(sa)}${sa>cur().comfort[1]?', above the comfort range':sa<cur().comfort[0]?', below the comfort range':', inside the comfort range'}.`:''}</span></div>`;
+}
+
+function renderTotal(R){
+  const tot=R.sum,cash=Math.max(0,100-tot),el=$('edTotal');
+  el.innerHTML=tot>100.05?`<b class="up">Allocations add up to ${num(tot)}%, ${num(tot-100)} points over 100.</b> The figures scale them down to fit.`:`<b>Invested ${num(tot)}%</b> · cash ${num(cash)}% (${money(cash/100*R.V)})`;
+}
+function buildEditor(){
+  const pf=cur();if(!pf)return;
+  $('pval').value=pf.value;$('cLo').value=pf.comfort[0];$('cHi').value=pf.comfort[1];
+  $('edRows').innerHTML=pf.holdings.map((h,i)=>{const u=info(h.t);return `<tr data-i="${i}"><td><b>${esc(h.t)}</b><br><small class="mute">${esc((u?.n||'Not in data yet').slice(0,30))}</small></td><td class="hide-s">${esc(u?.sec||'–')}</td><td class="n"><input data-f="pct" type="number" min="0" max="100" step="0.5" value="${h.pct}" aria-label="${esc(h.t)} allocation percent"></td><td><button class="x" data-rm="${i}" aria-label="Remove ${esc(h.t)}">✕</button></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">No holdings yet. Look one up on the left.</td></tr>';
+}
+function syncButtons(){
+  const dirty=!!draft;
+  $('dirty').hidden=!dirty;
+  $('save').disabled=$('save2').disabled=!dirty||saving||!canWrite||usingSample;
+  $('discard').disabled=!dirty;
+  $('undo').disabled=!undoStack.length||saving||!canWrite;
+}
+const edMsg=t=>{$('edMsg').textContent=t};
+function edit(fn){if(!cur())return;if(!draft)draft=clone(saved);fn(draft);syncButtons();renderAll()}
+
+$('edRows').addEventListener('input',e=>{const el=e.target,tr=el.closest('tr');if(!tr||el.dataset.f!=='pct')return;edit(d=>{const h=d.holdings[+tr.dataset.i];if(h)h.pct=Math.max(0,Math.min(100,+el.value||0))})});
+$('edRows').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;edit(d=>d.holdings.splice(+b.dataset.rm,1));buildEditor()});
+$('q').addEventListener('input',renderCard);$('qpct').addEventListener('input',renderCard);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('qadd').disabled)$('qadd').click()});
+$('qadd').addEventListener('click',()=>{const t=clean($('q').value),p=Math.max(0,Math.min(100,+$('qpct').value||0));if(!t)return;
+  let how='';edit(d=>{const h=d.holdings.find(h=>h.t===t),old=h?h.pct:null;if(h)h.pct=p;else d.holdings.push({t,pct:p});how=fit(d,t,old)});buildEditor();edMsg(`${t} set to ${num(p)}%. ${how} Save to share it with the group.`)});
+$('hold').addEventListener('click',e=>{const tr=e.target.closest('tr[data-t]');if(!tr)return;$('q').value=tr.dataset.t;const h=cur().holdings.find(h=>h.t===tr.dataset.t);if(h)$('qpct').value=h.pct;renderCard();$('edit').scrollIntoView({behavior:'smooth'})});
+$('hold').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.closest('tr[data-t]')?.click()});
+$('pval').addEventListener('input',e=>edit(d=>d.value=Math.max(0,+e.target.value||0)));
+$('cLo').addEventListener('input',e=>edit(d=>d.comfort[0]=Math.max(0,Math.min(100,+e.target.value||0))));
+$('cHi').addEventListener('input',e=>edit(d=>d.comfort[1]=Math.max(0,Math.min(100,+e.target.value||0))));
+const discard=()=>{draft=null;buildEditor();syncButtons();renderAll();edMsg('Changes discarded.')};
+$('discard').addEventListener('click',discard);$('discard2').addEventListener('click',discard);
+async function write(doc,okMsg){
+  if(!ref||saving)return false;saving=true;syncButtons();
+  try{await ref.set(doc);edMsg(okMsg+' '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.');return true}
+  catch(err){if(err?.code==='invalid_argument'){canWrite=false;edMsg('You can view this portfolio but not change it. Ask the owner for Contributor access.')}
+    else edMsg('Couldn\'t save just now. Your changes are still here; try again.');return false}
+  finally{saving=false;syncButtons()}
+}
+const save=async()=>{if(!draft)return;const d=norm(draft);const prev=clone(saved);
+  if(await write(d,'Saved for the group at')){undoStack.push(prev);draft=null;saved=d;buildEditor();syncButtons();renderAll()}};
+$('save').addEventListener('click',save);$('save2').addEventListener('click',save);
+$('undo').addEventListener('click',async()=>{const prev=undoStack[undoStack.length-1];if(!prev)return;if(await write(prev,'Restored the previous version at')){undoStack.pop();draft=null;saved=prev;buildEditor();syncButtons();renderAll()}});
+$('horizon').addEventListener('change',renderAll);
+
+async function load(){
+  const st=$('status');
+  try{
+    const u=await fetch('universe.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+    if(!u?.t?.[u.bench])throw 0;
+    U=u;
+    $('tickers').innerHTML=Object.entries(U.t).sort((a,b)=>a[0]<b[0]?-1:1).map(([t,v])=>`<option value="${esc(t)}">${esc(v.n)}</option>`).join('');
+    buildEditor();
+    const res=await fetch('returns.json',{cache:'no-cache'});if(!res.ok||!res.body)throw 0;
+    const total=+res.headers.get('Content-Length')||0,reader=res.body.getReader(),parts=[];let got=0;
+    for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value);got+=value.length;st.textContent=`Loading price history… ${(got/1048576).toFixed(1)} MB${total?' of '+(total/1048576).toFixed(1)+' MB':''}`}
+    const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+    const r=JSON.parse(new TextDecoder().decode(buf));if(!r?.r?.[U.bench]||!Array.isArray(r.dates))throw 0;
+    RR=r;
+    const when=new Date(U.asOf),w=isNaN(when)?'':when.toLocaleString([],{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+    st.textContent=`${Object.keys(U.t).length} stocks and funds from ${String(U.source||'Yahoo Finance')}, as of ${w}. Ask Claude to refresh.`;
+    $('srcNote').textContent=`Prices and statistics from ${String(U.source||'Yahoo Finance')}, last refreshed by Claude ${w}.`;
+    buildEditor();renderAll();
+  }catch(e){st.textContent='Market data could not be loaded. Ask Claude to refresh it.'}
+}
+load();
+
+function useSample(why){usingSample=true;saved=norm(SAMPLE);buildEditor();syncButtons();renderAll();edMsg(why)}
+(async()=>{
+  let db=null;
+  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+  if(!db){useSample('Shared saving isn\'t available in this view, so this is the sample portfolio. Edits preview here but can\'t be saved.');return}
+  try{const u=await window.claude.use('user');const w=u?await u.can('data.write'):null;if(w===false){canWrite=false;edMsg('You can view this portfolio. Ask the owner for Contributor access to edit it.')}}catch(e){}
+  ref=db.doc('portfolio/main');
+  let fresh=false;
+  const timer=setTimeout(()=>{if(!fresh)edMsg(saved?'The shared portfolio may be out of date: it can\'t be reached right now.':'The shared portfolio can\'t be reached yet.')},10000);
+  ref.onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){fresh=true;clearTimeout(timer)}
+    usingSample=false;
+    saved=norm(snap.exists?snap.data():{value:250000,holdings:[],comfort:[45,60]});
+    if(draft&&!snap.metadata.hasPendingWrites)edMsg('Another member saved changes. Discard yours to see them, or save to replace them.');
+    if(!draft)buildEditor();
+    syncButtons();renderAll();
+  },err=>{clearTimeout(timer);if(!saved)useSample('The shared portfolio couldn\'t be loaded, so this is the sample portfolio.');else edMsg('Live updates stopped; reload the page to reconnect.')});
+})();
+}
+
+</script>
+</body>
+</html>
