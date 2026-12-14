@@ -55,6 +55,21 @@ def get(url, tries=3):
 
 
 def sp500():
+    """S&P 500 list from Wikipedia; falls back to sp500.txt (saved on each successful fetch) if Wikipedia can't be reached."""
+    cache = os.path.join(HERE, "sp500.txt")
+    try:
+        syms = _sp500_wiki()
+        if len(syms) >= 480:
+            with open(cache, "w") as f:
+                f.write("\n".join(syms) + "\n")
+            return syms
+    except Exception as e:
+        print(f"Wikipedia unavailable ({e}); using sp500.txt", flush=True)
+    with open(cache) as f:
+        return [l.strip() for l in f if l.strip()]
+
+
+def _sp500_wiki():
     page = get("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies").decode("utf-8", "replace")
     table = page.split('id="constituents"', 1)[1].split("</table>", 1)[0]
     syms = []
