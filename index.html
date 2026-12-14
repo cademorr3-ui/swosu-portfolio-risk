@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SWOSU Portfolio Risk</title>
-<meta name="claude:search" content="A live portfolio risk assessment app for the SWOSU Investment Group. Members look up any S&P 500 stock or common ETF, see its statistics, set an allocation percentage, and every figure recalculates from real price history: a round risk score gauge with a comfort range, volatility, value at risk, beta, drawdown and Sharpe ratio, a holdings table, a nine-square equity style box, allocation bars, stress tests, a correlation heatmap and risk flags. White layout under a deep blue header; an investment risk dashboard or analyzer.">
+<meta name="claude:search" content="A live portfolio risk assessment app for the SWOSU Investment Group. Members look up any S&P 500 stock or popular ETF, mutual fund or money-market fund, see its statistics, set an allocation percentage, and every figure recalculates from real price history: a round risk score gauge with a comfort range, volatility, value at risk, beta, drawdown and Sharpe ratio, a holdings table, a nine-square equity style box, allocation bars, stress tests, a correlation heatmap and risk flags. White layout under a deep blue header; an investment risk dashboard or analyzer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -227,7 +227,7 @@ h3{font-size:17px;margin:0 0 10px}
           <button id="qadd" class="primary" disabled>Add to portfolio</button>
         </div>
         <datalist id="tickers"></datalist>
-        <div id="card" class="card"><p class="empty">Type a ticker to see its statistics and what adding it would do to the risk score. The data covers the S&amp;P 500 and common ETFs.</p></div>
+        <div id="card" class="card"><p class="empty">Type a ticker to see its statistics and what adding it would do to the risk score. The data covers the S&amp;P 500 plus popular ETFs, mutual funds and money-market funds; search by ticker or name.</p></div>
       </div>
       <div>
         <h3>Holdings</h3>
@@ -252,7 +252,7 @@ h3{font-size:17px;margin:0 0 10px}
 
 <footer class="band"><div class="wrap">
   <p id="srcNote">Prices and statistics from Yahoo Finance, refreshed by Claude on request.</p>
-  <p>Covers the S&amp;P 500 and common ETFs. Stock size uses market cap (large $15B+, mid $3–15B); style ranks forward P/E, price/book, revenue growth and dividend yield across the S&amp;P 500; fund size and style come from their category. Volatility, beta, drawdown, Sharpe ratio (4% risk-free rate) and correlations use daily returns over the chosen period at today's weights. Value at risk is parametric (1.645 × daily volatility). Stress tests apply each scenario's approximate market, bond and gold moves: 2008 (stocks −51%), 2020 (−34%), 2022 (stocks −25%, bonds −17%), a 20% tech sell-off and a 10% correction.</p>
+  <p>Covers the S&amp;P 500 plus popular ETFs, mutual funds and money-market funds (money-market funds count as cash, with a steady $1 price). Stock size uses market cap (large $15B+, mid $3–15B); style ranks forward P/E, price/book, revenue growth and dividend yield across the S&amp;P 500; fund size and style come from their category. Volatility, beta, drawdown, Sharpe ratio (4% risk-free rate) and correlations use daily returns over the chosen period at today's weights. Value at risk is parametric (1.645 × daily volatility). Stress tests apply each scenario's approximate market, bond and gold moves: 2008 (stocks −51%), 2020 (−34%), 2022 (stocks −25%, bonds −17%), a 20% tech sell-off and a 10% correction.</p>
   <p>SWOSU Investment Group · for education and discussion, not investment advice.</p>
 </div></footer>
 
@@ -260,7 +260,7 @@ h3{font-size:17px;margin:0 0 10px}
 {
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CLSNAME={Equity:'Stocks',ETF:'Stock funds',Bond:'Bonds',Commodity:'Commodities',Cash:'Cash'};
+const CLSNAME={Equity:'Stocks',ETF:'Stock & mixed funds',Bond:'Bonds',Commodity:'Commodities',Cash:'Cash'};
 const CLSCOL={Equity:'var(--blue)',ETF:'var(--green)',Bond:'var(--amber)',Commodity:'var(--red)',Cash:'var(--gray)'};
 const SIZES=['Large','Mid','Small'],STYLES=['Value','Blend','Growth'];
 const BROAD=['Diversified','International','Fixed income','Commodities'];
@@ -309,7 +309,7 @@ function compute(pf){
   const vp=cov(p,p);
   live.forEach(r=>{r.vol=Math.sqrt(cov(r.r,r.r)*252);r.rc=vp?r.w*cov(r.r,p)/vp:0;r.beta=vb?cov(r.r,br)/vb:1});
   const S=stats(p,V),B=stats(br,V);S.beta=vb?cov(p,br)/vb:0;
-  const shock=(r,s)=>r.cls==='Bond'?s[2]:r.cls==='Commodity'?s[3]:s[1]*Math.max(0,Math.min(2.5,r.beta))+(r.sector==='Technology'?s[4]:0);
+  const shock=(r,s)=>r.cls==='Cash'?0:r.cls==='Bond'?s[2]:r.cls==='Commodity'?s[3]:s[1]*Math.max(0,Math.min(2.5,r.beta))+(r.sector==='Technology'?s[4]:0);
   const stress=SC.map(s=>[s[0],live.reduce((a,r)=>a+r.w*shock(r,s),0)]);
   return {rows,live,V,sum,cashW,S,B,stress,score:live.length?S.score:null,day:rows.reduce((s,r)=>s+r.day,0)};
 }
@@ -371,7 +371,7 @@ function renderAll(){
     '<tr><td colspan="8" class="empty">No holdings yet. Look up a stock in the editor below.</td></tr>';
 
   bars('stressRows',R.stress.map(([l,v])=>[l,v,v<-.2?'var(--red)':v<-.1?'var(--amber)':'var(--blue)']),Math.max(.3,...R.stress.map(s=>-s[1])));
-  const cls={};live.forEach(r=>cls[r.cls]=(cls[r.cls]||0)+r.w);if(R.cashW>.0005)cls.Cash=R.cashW;
+  const cls={};live.forEach(r=>cls[r.cls]=(cls[r.cls]||0)+r.w);if(R.cashW>.0005)cls.Cash=(cls.Cash||0)+R.cashW;
   const ca=Object.entries(cls).sort((a,b)=>b[1]-a[1]);
   bars('alloc',ca.map(([k,v])=>[CLSNAME[k],v,CLSCOL[k]]),Math.max(.01,...ca.map(c=>c[1])));
   const eq=Object.values(sec).reduce((a,b)=>a+b,0);
@@ -403,7 +403,7 @@ function renderAll(){
   live.filter(r=>r.w<=.15&&r.rc>r.w*1.5&&r.rc>.08).forEach(r=>F.push(['var(--amber)',`${r.t} carries outsized risk`,`${pct(r.w)} of the money but ${pct(r.rc)} of the risk.`]));
   for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++)if(C[i][j]>.85)F.push(['var(--amber)',`${top[i].t} and ${top[j].t} move almost together`,`Correlation ${C[i][j].toFixed(2)}: they add little diversification to each other.`]);
   const bond=cls.Bond||0;if(score>hi&&bond<.15)F.push(['var(--amber)',`Bonds are only ${pct(bond,0)}`,'Little cushion if stocks fall.']);
-  F.push(R.cashW<.03?['var(--amber)',`Cash is ${pct(R.cashW,0)}`,'Under 3%: rebalancing may need forced sales.']:['var(--green)',`Cash buffer is ${pct(R.cashW,0)}`,'Enough to rebalance without selling.']);
+  const cashAll=cls.Cash||0;F.push(cashAll<.03?['var(--amber)',`Cash is ${pct(cashAll,0)}`,'Under 3%: rebalancing may need forced sales.']:['var(--green)',`Cash buffer is ${pct(cashAll,0)}`,'Enough to rebalance without selling (money-market funds count as cash).']);
   rows.filter(r=>!r.ok).forEach(r=>F.push(['var(--blue)',`${r.t} has no data yet`,'It is left out of the figures until Claude refreshes the data with it included.']));
   $('flagList').innerHTML=F.map(([c,t,s])=>`<li><i class="sev" style="border-color:${c}"></i><div><b>${esc(t)}</b><span>${esc(s)}</span></div></li>`).join('');
   renderTotal(R);renderCard();
@@ -422,23 +422,23 @@ function renderCard(){
   if(!t||!U||!RR||!cur()){btn.disabled=true;return}
   const u=info(t),held=cur().holdings.find(h=>h.t===t);
   btn.disabled=false;btn.textContent=held?`Set to ${num(p)}%`:'Add to portfolio';
-  if(!u){card.innerHTML=`<p class="empty"><b>${esc(t)}</b> isn't in the data yet (it covers the S&amp;P 500 and common ETFs). You can still add it; ask Claude to refresh the data and it will be included.</p>`;return}
+  if(!u){card.innerHTML=`<p class="empty"><b>${esc(t)}</b> isn't in the data yet (it covers the S&amp;P 500 plus popular ETFs, mutual funds and money-market funds). You can still add it: the next data refresh includes every ticker in the portfolio.</p>`;return}
   const r=rets(t),vol=r?Math.sqrt(cov(r,r)*252):null,br=rets(U.bench),beta=r?cov(r,br)/cov(br,br):null,mdd=r?maxDD(r):null;
   const before=compute(cur()),{pf,how}=trial(t,p),after=compute(pf);
   const chg=u.pc?u.p/u.pc-1:0,pos=u.hi>u.lo?(u.p-u.lo)/(u.hi-u.lo):.5;
-  const fund=u.cls!=='Equity';
+  const fund=u.cls!=='Equity',mm=u.k==='Money market';
   const S=[
     ['Price',`$${num(u.p,2)}`,`<span class="${chg>=0?'down':'up'}">${chg>=0?'+':''}${pct(chg,2)} today</span>`],
-    [fund?'Assets':'Market cap',u.cap?big(u.cap):'–',fund?esc(u.ind||''):`${esc(u.size||'')} ${esc(u.style||'').toLowerCase()}`],
+    [fund?'Assets':'Market cap',u.cap&&!mm?big(u.cap):'–',fund?esc(u.ind||''):`${esc(u.size||'')} ${esc(u.style||'').toLowerCase()}`],
     ['Volatility',vol!=null?pct(vol):'–',`${horizonN()>=500?'3':'1'}-year, daily`],
     ['Beta',beta!=null?beta.toFixed(2):'–',u.beta!=null?`Yahoo 5-year: ${num(u.beta,2)}`:'vs S&P 500'],
     ['Max drawdown',mdd!=null?pct(mdd):'–','Over the period'],
-    ['Dividend yield',u.dy!=null?pct(u.dy,2):'–',fund&&u.er!=null?`Expense ratio ${pct(u.er,2)}`:''],
+    [mm?'Yield':'Dividend yield',u.dy!=null?pct(u.dy,2):'–',fund&&u.er!=null?`Expense ratio ${pct(u.er,2)}`:''],
     ...(fund?[]:[['P/E',num(u.pe),`Forward ${num(u.fpe)}`],['Price / book',u.pb>0?num(u.pb):'Negative',u.pb>0?'':'Book value below zero'],['Revenue growth',u.rg!=null?pct(u.rg):'–',u.pm!=null?`Profit margin ${pct(u.pm)}`:'']])];
   const sb=before.score,sa=after.score,d=sa!=null&&sb!=null?sa-sb:0;
-  card.innerHTML=`<div class="ch"><div><b class="cn">${esc(u.n)}</b><span>${esc(t)} · ${esc(u.sec||'')}${!fund&&u.ind?' · '+esc(u.ind):''}</span></div></div>
+  card.innerHTML=`<div class="ch"><div><b class="cn">${esc(u.n)}</b><span>${esc(t)} · ${fund?esc(u.k||'Fund')+' · ':''}${esc(u.sec||'')}${!fund&&u.ind?' · '+esc(u.ind):''}</span></div></div>
   <dl class="stats">${S.map(([l,v,s])=>`<div><dt>${l}</dt><dd>${v}</dd>${s?`<small>${s}</small>`:''}</div>`).join('')}</dl>
-  ${u.hi?`<div class="rng"><span>52-week range</span><div class="rt"><i style="left:${Math.max(0,Math.min(100,pos*100))}%"></i></div><span class="rl"><span>$${num(u.lo,2)}</span><span>$${num(u.hi,2)}</span></span></div>`:''}
+  ${u.hi>u.lo?`<div class="rng"><span>52-week range</span><div class="rt"><i style="left:${Math.max(0,Math.min(100,pos*100))}%"></i></div><span class="rl"><span>$${num(u.lo,2)}</span><span>$${num(u.hi,2)}</span></span></div>`:''}
   <div class="impact ${d>0?'worse':d<0?'better':''}"><b>${held?`At ${num(p)}% instead of ${num(held.pct)}%`:`Adding ${num(p)}%`}: risk score ${sb??'–'} → ${sa??'–'}</b> (${d>0?'+':d<0?'−':''}${Math.abs(d)}) · volatility ${pct(before.S.vol)} → ${pct(after.S.vol)} · beta ${before.S.beta.toFixed(2)} → ${after.S.beta.toFixed(2)}<span>${how}${sa!=null?` New level: ${level(sa)}${sa>cur().comfort[1]?', above the comfort range':sa<cur().comfort[0]?', below the comfort range':', inside the comfort range'}.`:''}</span></div>`;
 }
 
