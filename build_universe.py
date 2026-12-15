@@ -2,14 +2,15 @@
 """Build the stock universe for the SWOSU Portfolio Risk page from Yahoo Finance.
 
 Writes, next to this script:
-  universe.json  statistics per ticker (sector, market cap, P/E, beta, size/style, ...)
-  returns.json   3 years of daily returns per ticker, aligned to SPY trading days
+  universe.json    statistics per ticker (sector, market cap, P/E, beta, size/style, ...) and the trading dates
+  returns/X.json   3 years of daily returns per ticker, aligned to SPY trading days, one file per first character
 
 Usage: python3 build_universe.py [EXTRA TICKERS ...]
-Covers the S&P 500 (list from Wikipedia), popular ETFs, mutual funds and money-market funds, and any extra tickers given.
+Covers every US-listed stock and ETF (Nasdaq Trader symbol directory), the S&P 500, popular mutual funds and money-market funds,
+every ticker already in universe.json (so tickers added on request stay), and any extra tickers given.
 """
 import json, os, re, sys, time, datetime, statistics, html, bisect
-import urllib.request, urllib.parse, http.cookiejar
+import urllib.request, urllib.parse, urllib.error, http.cookiejar
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -48,7 +49,11 @@ def get(url, tries=3):
         try:
             with opener.open(urllib.request.Request(url, headers=UA), timeout=25) as r:
                 return r.read()
-        except Exception as e:
+        except urllib.error.HTTPError as e:
+            if e.code == 404 or i == tries - 1:
+                raise
+            time.sleep((10 if e.code == 429 else 1.5) * (i + 1))
+        except Exception:
             if i == tries - 1:
                 raise
             time.sleep(1.5 * (i + 1))
@@ -80,6 +85,35 @@ def _sp500_wiki():
     return syms
 
 
+NOT_COMMON = re.compile(r"\b(Warrants?|Rights?|Units?|Preferred|Depositary Shares? Representing|Notes? due|Debentures?|Subordinated|Trust Preferred)\b|%", re.I)
+
+
+def us_listed():
+    """Every US-listed stock and ETF (Nasdaq Trader symbol directory); falls back to listed.txt if it can't be reached."""
+    cache = os.path.join(HERE, "listed.txt")
+    try:
+        syms = []
+        for f, sym_col in (("nasdaqlisted", "Symbol"), ("otherlisted", "ACT Symbol")):
+            lines = get(f"https://www.nasdaqtrader.com/dynamic/SymDir/{f}.txt").decode("utf-8", "replace").splitlines()
+            head = lines[0].split("|")
+            for line in lines[1:]:
+                r = dict(zip(head, line.split("|")))
+                sym = r.get(sym_col, "")
+                if not sym or r.get("Test Issue") == "Y" or "$" in sym:
+                    continue
+                if r.get("ETF") != "Y" and NOT_COMMON.search(r.get("Security Name", "")):
+                    continue
+                syms.append(sym.replace(".", "-"))
+        if len(syms) >= 8000:
+            with open(cache, "w") as fh:
+                fh.write("\n".join(syms) + "\n")
+            return syms
+    except Exception as e:
+        print(f"Nasdaq symbol directory unavailable ({e}); using listed.txt", flush=True)
+    with open(cache) as fh:
+        return [l.strip() for l in fh if l.strip()]
+
+
 def crumb():
     try:
         opener.open(urllib.request.Request("https://fc.yahoo.com", headers=UA), timeout=15)
@@ -97,7 +131,11 @@ def quotes(syms, c):
     out = {}
     for i in range(0, len(syms), 50):
         part = ",".join(syms[i:i + 50])
-        data = json.loads(get(f"https://query1.finance.yahoo.com/v7/finance/quote?symbols={urllib.parse.quote(part)}&crumb={c}"))
+        try:
+            data = json.loads(get(f"https://query1.finance.yahoo.com/v7/finance/quote?symbols={urllib.parse.quote(part)}&crumb={c}"))
+        except Exception as e:
+            print(f"quote batch {i // 50} failed: {e}", flush=True)
+            continue
         for q in data["quoteResponse"]["result"]:
             out[q["symbol"]] = q
     return out
@@ -163,10 +201,21 @@ def classify_fund(cat, name):
     return "ETF", "Diversified", size, style
 
 
+def shard(t):
+    c = t[0].upper()
+    return c if "A" <= c <= "Z" else "0"
+
+
 def main():
     t0 = time.time()
     extra = [s.upper() for s in sys.argv[1:]]
-    syms = list(dict.fromkeys([BENCH] + sp500() + ETFS + MUTUAL_FUNDS + MONEY_MARKETS + extra))
+    kept = []
+    try:
+        with open(os.path.join(HERE, "universe.json")) as f:
+            kept = list(json.load(f)["t"])
+    except Exception:
+        pass
+    syms = list(dict.fromkeys([BENCH] + sp500() + ETFS + MUTUAL_FUNDS + MONEY_MARKETS + us_listed() + extra + kept))
     print(f"{len(syms)} tickers", flush=True)
     c = crumb()
     q = quotes(syms, c)
@@ -235,11 +284,23 @@ def main():
         u["size"] = "Large" if cap >= 15e9 else "Mid" if cap >= 3e9 else "Small"
 
     asof = datetime.datetime.now().astimezone().isoformat(timespec="minutes")
+    if len(uni) < 900 or BENCH not in uni:
+        sys.exit(f"Only {len(uni)} tickers came back; nothing written.")
+    # Daily returns are split into one file per first character (returns/A.json ...) so the page loads only what it needs.
+    rdir = os.path.join(HERE, "returns")
+    os.makedirs(rdir, exist_ok=True)
+    shards = {}
+    for t, r in rets.items():
+        shards.setdefault(shard(t), {})[t] = r
+    for name in os.listdir(rdir):
+        if name.endswith(".json") and name[:-5] not in shards:
+            os.remove(os.path.join(rdir, name))
+    for k, part in shards.items():
+        with open(os.path.join(rdir, k + ".json"), "w") as f:
+            json.dump({"asOf": asof, "r": part}, f, separators=(",", ":"))
     with open(os.path.join(HERE, "universe.json"), "w") as f:
-        json.dump({"asOf": asof, "source": "Yahoo Finance", "bench": BENCH, "t": uni}, f, separators=(",", ":"))
-    with open(os.path.join(HERE, "returns.json"), "w") as f:
-        json.dump({"asOf": asof, "dates": dates, "r": rets}, f, separators=(",", ":"))
-    print(f"Wrote {len(uni)} tickers, {len(dates)} days in {time.time()-t0:.0f}s. Missing: {' '.join(missing) or 'none'}")
+        json.dump({"asOf": asof, "source": "Yahoo Finance", "bench": BENCH, "dates": dates, "t": uni}, f, separators=(",", ":"))
+    print(f"Wrote {len(uni)} tickers, {len(dates)} days in {time.time()-t0:.0f}s. Missing {len(missing)}: {' '.join(missing[:40]) or 'none'}{' ...' if len(missing) > 40 else ''}")
 
 
 if __name__ == "__main__":

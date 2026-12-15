@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SWOSU Portfolio Risk</title>
-<meta name="claude:search" content="A live portfolio risk assessment app for the SWOSU Investment Group. Members look up any S&P 500 stock or popular ETF, mutual fund or money-market fund, see its statistics, set an allocation percentage, and every figure recalculates from real price history: a round risk score gauge with a comfort range, volatility, value at risk, beta, drawdown and Sharpe ratio, a holdings table, a nine-square equity style box, allocation bars, stress tests, a correlation heatmap and risk flags. White layout under a deep blue header; an investment risk dashboard or analyzer.">
+<meta name="claude:search" content="A live portfolio risk assessment app for the SWOSU Investment Group. Members look up any US-listed stock or ETF, popular mutual funds and money-market funds, or any other Yahoo Finance ticker, see its statistics, set an allocation percentage, and every figure recalculates from real price history: a round risk score gauge with a comfort range, volatility, value at risk, beta, drawdown and Sharpe ratio, a holdings table, a nine-square equity style box, allocation bars, stress tests, a correlation heatmap and risk flags. White layout under a deep blue header; an investment risk dashboard or analyzer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -227,7 +227,7 @@ h3{font-size:17px;margin:0 0 10px}
           <button id="qadd" class="primary" disabled>Add to portfolio</button>
         </div>
         <datalist id="tickers"></datalist>
-        <div id="card" class="card"><p class="empty">Type a ticker to see its statistics and what adding it would do to the risk score. The data covers the S&amp;P 500 plus popular ETFs, mutual funds and money-market funds; search by ticker or name.</p></div>
+        <div id="card" class="card"><p class="empty">Type a ticker to see its statistics and what adding it would do to the risk score. The data covers every US-listed stock and ETF plus popular mutual funds and money-market funds; search by ticker or name. Anything else on Yahoo Finance can be added and is fetched at the next refresh.</p></div>
       </div>
       <div>
         <h3>Holdings</h3>
@@ -252,7 +252,7 @@ h3{font-size:17px;margin:0 0 10px}
 
 <footer class="band"><div class="wrap">
   <p id="srcNote">Prices and statistics from Yahoo Finance, refreshed by Claude on request.</p>
-  <p>Covers the S&amp;P 500 plus popular ETFs, mutual funds and money-market funds (money-market funds count as cash, with a steady $1 price). Stock size uses market cap (large $15B+, mid $3–15B); style ranks forward P/E, price/book, revenue growth and dividend yield across the S&amp;P 500; fund size and style come from their category. Volatility, beta, drawdown, Sharpe ratio (4% risk-free rate) and correlations use daily returns over the chosen period at today's weights. Value at risk is parametric (1.645 × daily volatility). Stress tests apply each scenario's approximate market, bond and gold moves: 2008 (stocks −51%), 2020 (−34%), 2022 (stocks −25%, bonds −17%), a 20% tech sell-off and a 10% correction.</p>
+  <p>Covers every US-listed stock and ETF (from the Nasdaq and NYSE symbol directories), popular mutual funds and money-market funds, and any other Yahoo Finance ticker a member adds (money-market funds count as cash, with a steady $1 price). Stock size uses market cap (large $15B+, mid $3–15B); style ranks forward P/E, price/book, revenue growth and dividend yield across the S&amp;P 500; fund size and style come from their category. Volatility, beta, drawdown, Sharpe ratio (4% risk-free rate) and correlations use daily returns over the chosen period at today's weights. Value at risk is parametric (1.645 × daily volatility). Stress tests apply each scenario's approximate market, bond and gold moves: 2008 (stocks −51%), 2020 (−34%), 2022 (stocks −25%, bonds −17%), a 20% tech sell-off and a 10% correction.</p>
   <p>SWOSU Investment Group · for education and discussion, not investment advice.</p>
 </div></footer>
 
@@ -269,7 +269,7 @@ const RF=0.04;
 const SC=[['2008 financial crisis',-.51,.06,.04,0],['2020 Covid crash',-.34,.03,-.04,0],['2022 rate shock',-.25,-.17,-.02,-.1],['Tech sell-off',-.1,.02,.02,-.2],['Market correction',-.1,.01,.02,0]];
 const SAMPLE={value:250000,comfort:[45,60],holdings:[{t:'AAPL',pct:18},{t:'MSFT',pct:14},{t:'NVDA',pct:12},{t:'VTI',pct:15},{t:'VXUS',pct:10},{t:'TSLA',pct:6},{t:'BND',pct:12},{t:'GLD',pct:5}]};
 
-let U=null,RR=null,saved=null,draft=null,ref=null,reqRef=null,req=null,baseStatus='',canWrite=true,saving=false,usingSample=false;
+let SEARCH=[],U=null,RR=null,saved=null,draft=null,ref=null,reqRef=null,req=null,baseStatus='',canWrite=true,saving=false,usingSample=false;
 const undoStack=[];
 
 const money=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
@@ -296,7 +296,16 @@ const stats=(p,total)=>{const vd=cov(p,p),vol=Math.sqrt(vd*252),ann=mean(p)*252;
 const level=s=>BANDS.find(([,lo,hi])=>s>=lo&&s<hi)[0];
 const horizonN=()=>Math.min(+$('horizon').value,RR.dates.length-1);
 const rcache={};
-const rets=t=>{const N=horizonN(),k=t+'|'+N;if(!rcache[k]){const a=RR.r[t];rcache[k]=a?a.slice(-N).map(x=>x/1e4):null}return rcache[k]};
+const rets=t=>{const N=horizonN(),k=t+'|'+N;if(!rcache[k]){const a=RR.r[t];if(!a)return null;rcache[k]=a.slice(-N).map(x=>x/1e4)}return rcache[k]};
+// Price history is split into returns/A.json … returns/Z.json (0.json for tickers starting with a digit); load only the parts in use.
+const shardOf=t=>{const c=(t||'')[0]||'0';return c>='A'&&c<='Z'?c:'0'};
+const shardDone={},shardWait={},shardFail={};
+function loadShard(k){return shardWait[k]||(shardWait[k]=fetch(`returns/${k}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()})
+  .then(d=>{Object.assign(RR.r,d?.r||{});shardDone[k]=true}).catch(()=>{shardFail[k]=true}).finally(()=>{delete shardWait[k]}))}
+const needShards=ts=>[...new Set(ts.filter(t=>info(t)).map(shardOf))].filter(k=>!shardDone[k]&&!shardFail[k]);
+async function ensureShards(ts){const ks=needShards(ts);if(!ks.length)return false;await Promise.all(ks.map(loadShard));return true}
+let pendingRender=false;
+function need(ts){if(pendingRender)return;pendingRender=true;$('status').textContent='Loading price history…';ensureShards(ts).then(()=>{pendingRender=false;showStatus();renderAll()})}
 
 function compute(pf){
   const br=rets(U.bench),vb=cov(br,br),V=pf.value;
@@ -339,6 +348,8 @@ function gauge(score,comfort){
 function renderAll(){
   const pf=cur();
   if(!U||!RR||!pf)return;
+  const want=[U.bench,...pf.holdings.map(h=>h.t),clean($('q').value)].filter(Boolean);
+  if(needShards(want).length){need(want);return}
   const R=compute(pf),{S,B,live,rows,V,score}=R,[lo,hi]=pf.comfort;
   const yrs=horizonN()>=500?'3-year':'1-year';
   gauge(score,pf.comfort);
@@ -421,8 +432,9 @@ function renderCard(){
   const t=clean($('q').value),card=$('card'),btn=$('qadd'),p=Math.max(0,Math.min(100,+$('qpct').value||0));
   if(!t||!U||!RR||!cur()){btn.disabled=true;return}
   const u=info(t),held=cur().holdings.find(h=>h.t===t);
+  if(u&&!RR.r[t]&&!shardFail[shardOf(t)]){card.innerHTML=`<p class="empty">Loading ${esc(t)}…</p>`;need([t]);return}
   btn.disabled=false;btn.textContent=held?`Set to ${num(p)}%`:'Add to portfolio';
-  if(!u){card.innerHTML=`<p class="empty"><b>${esc(t)}</b> isn't in the data yet (it covers the S&amp;P 500 plus popular ETFs, mutual funds and money-market funds). You can still add it: the next data refresh includes every ticker in the portfolio.</p>`;return}
+  if(!u){card.innerHTML=`<p class="empty"><b>${esc(t)}</b> isn't in the data yet. The data covers every US-listed stock and ETF plus popular mutual funds and money-market funds. You can still add it: when you save, the next data refresh looks it up on Yahoo Finance and keeps it from then on.</p>`;return}
   const r=rets(t),vol=r?Math.sqrt(cov(r,r)*252):null,br=rets(U.bench),beta=r?cov(r,br)/cov(br,br):null,mdd=r?maxDD(r):null;
   const before=compute(cur()),{pf,how}=trial(t,p),after=compute(pf);
   const chg=u.pc?u.p/u.pc-1:0,pos=u.hi>u.lo?(u.p-u.lo)/(u.hi-u.lo):.5;
@@ -463,7 +475,10 @@ function edit(fn){if(!cur())return;if(!draft)draft=clone(saved);fn(draft);syncBu
 
 $('edRows').addEventListener('input',e=>{const el=e.target,tr=el.closest('tr');if(!tr||el.dataset.f!=='pct')return;edit(d=>{const h=d.holdings[+tr.dataset.i];if(h)h.pct=Math.max(0,Math.min(100,+el.value||0))})});
 $('edRows').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;edit(d=>d.holdings.splice(+b.dataset.rm,1));buildEditor()});
-$('q').addEventListener('input',renderCard);$('qpct').addEventListener('input',renderCard);
+$('q').addEventListener('input',()=>{suggest();renderCard()});
+function suggest(){const v=$('q').value.trim(),q=v.toUpperCase(),lq=v.toLowerCase();if(!q){$('tickers').innerHTML='';return}
+  const exact=[],pre=[],name=[];for(const e of SEARCH){if(e[0]===q)exact.push(e);else if(e[0].startsWith(q))pre.push(e);else if(lq.length>=3&&e[1].includes(lq))name.push(e);if(pre.length+name.length>200)break}
+  $('tickers').innerHTML=[...exact,...pre.sort((a,b)=>a[0].length-b[0].length),...name].slice(0,40).map(([t])=>`<option value="${esc(t)}">${esc(U.t[t].n)}</option>`).join('')}$('qpct').addEventListener('input',renderCard);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('qadd').disabled)$('qadd').click()});
 $('qadd').addEventListener('click',()=>{const t=clean($('q').value),p=Math.max(0,Math.min(100,+$('qpct').value||0));if(!t)return;
   let how='';edit(d=>{const h=d.holdings.find(h=>h.t===t),old=h?h.pct:null;if(h)h.pct=p;else d.holdings.push({t,pct:p});how=fit(d,t,old)});buildEditor();edMsg(`${t} set to ${num(p)}%. ${how} Save to share it with the group.`)});
@@ -497,16 +512,13 @@ async function load(){
     const u=await fetch('universe.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
     if(!u?.t?.[u.bench])throw 0;
     U=u;
-    $('tickers').innerHTML=Object.entries(U.t).sort((a,b)=>a[0]<b[0]?-1:1).map(([t,v])=>`<option value="${esc(t)}">${esc(v.n)}</option>`).join('');
+    SEARCH=Object.entries(U.t).map(([t,v])=>[t,String(v.n||'').toLowerCase()]).sort((a,b)=>a[0]<b[0]?-1:1);
     buildEditor();
-    const res=await fetch('returns.json',{cache:'no-cache'});if(!res.ok||!res.body)throw 0;
-    const total=+res.headers.get('Content-Length')||0,reader=res.body.getReader(),parts=[];let got=0;
-    for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value);got+=value.length;st.textContent=`Loading price history… ${(got/1048576).toFixed(1)} MB${total?' of '+(total/1048576).toFixed(1)+' MB':''}`}
-    const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
-    const r=JSON.parse(new TextDecoder().decode(buf));if(!r?.r?.[U.bench]||!Array.isArray(r.dates))throw 0;
-    RR=r;
+    if(!Array.isArray(U.dates))throw 0;
+    RR={dates:U.dates,r:{}};
+    await loadShard(shardOf(U.bench));if(!RR.r[U.bench])throw 0;
     const when=new Date(U.asOf),w=isNaN(when)?'':when.toLocaleString([],{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
-    baseStatus=`${Object.keys(U.t).length} stocks and funds from ${String(U.source||'Yahoo Finance')}, as of ${w}. Ask Claude to refresh.`;showStatus();
+    baseStatus=`${Object.keys(U.t).length.toLocaleString()} stocks and funds from ${String(U.source||'Yahoo Finance')}, as of ${w}. Ask Claude to refresh.`;showStatus();
     $('srcNote').textContent=`Prices and statistics from ${String(U.source||'Yahoo Finance')}, last refreshed by Claude ${w}.`;
     buildEditor();renderAll();
   }catch(e){st.textContent='Market data could not be loaded. Ask Claude to refresh it.'}
