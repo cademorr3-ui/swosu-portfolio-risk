@@ -4,121 +4,124 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SWOSU Portfolio Risk</title>
-<meta name="claude:search" content="A live portfolio risk assessment app for the SWOSU Investment Group. Members look up any US-listed stock or ETF, popular mutual funds and money-market funds, or any other Yahoo Finance ticker, see its statistics, set an allocation percentage, and every figure recalculates from real price history: a round risk score gauge with a comfort range, volatility, value at risk, beta, drawdown and Sharpe ratio, a holdings table, a nine-square equity style box, allocation bars, stress tests, a correlation heatmap and risk flags. White layout under a deep blue header; an investment risk dashboard or analyzer.">
+<meta name="claude:search" content="A live portfolio risk assessment app for the SWOSU Investment Group. Members look up any US-listed stock or ETF, popular mutual funds and money-market funds, or any bond, mutual, private credit or other Yahoo Finance fund, see its statistics, set an allocation percentage, and every figure recalculates from real price history: a round risk score gauge with a comfort range, volatility, value at risk, beta, drawdown and Sharpe ratio, a holdings table, a nine-square equity style box, allocation bars, stress tests, a correlation heatmap and risk flags. Institutional report layout: white ground, ruled panels, Archivo type under a SWOSU blue header with underline tabs; an investment risk dashboard or analyzer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a money tool, newspaper graphics-desk calm
-   IDEA an advisor's risk meter: a dial with the portfolio's score against the group's comfort range
-   PICTURE a round risk gauge open at the bottom, four bands, comfort range pill, pointer and big score
-   COLOUR SWOSU Bulldog Blue (PMS 541) header band and lead marks, Cool Gray 6 support, white ground; green/amber/red only for risk levels
-   TYPE Figtree 800 for titles and figures, Figtree for text
-   LAYOUT blue title bar; gauge card left with verdict and key figures right; two columns of panels; editor full width; phone stacks */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef0f3);--mute:light-dark(#5b626c,#9aa3ae);--panel:light-dark(#f5f6f7,#161a21);--rule:light-dark(#e2e4e7,#262c35);--red:#e6261f;--blue:light-dark(#003c71,#6fa3e0);--brand:#003c71;--gray:#a7a8aa;--track:light-dark(#dfe2e6,#2b323c);--amber:#ffb400;--green:#00a05a}
+/* VOICE an institutional risk report: calm, exact, nothing decorative
+   COLOUR SWOSU Bulldog Blue (PMS 541) header and lead marks, Cool Gray support, white ground; green/amber/red only for risk levels
+   TYPE Archivo semi-expanded 800 for titles and figures, Archivo for text, tabular figures throughout
+   LAYOUT blue title bar with underline tabs; gauge left, verdict and key figures right; ruled panels in two columns; editor full width */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1015);--ink:light-dark(#0f1720,#e9edf2);--mute:light-dark(#56606b,#98a2ad);--panel:light-dark(#ffffff,#13171e);--soft:light-dark(#f4f6f8,#181d25);--rule:light-dark(#dde1e6,#262d37);--red:#d92b2b;--blue:light-dark(#003c71,#7aaee6);--brand:#003c71;--brand2:#002a50;--gray:#a7a8aa;--track:light-dark(#e3e7eb,#2a313b);--amber:#e8a200;--green:#00905a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,36px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-header.band{background:var(--brand);color:#fff;border-bottom:6px solid var(--gray);padding-block:18px}
-.org{display:block;font-size:15px;font-weight:600;color:#c9d6e6;letter-spacing:0;margin-bottom:4px}
-header a.btn{border-color:#fff;color:#fff;background:#fff;color:var(--brand)}
-header select{background:#fff;color:#003c71;border-color:#fff}
-header nav a{color:#fff}
-header nav a:hover,header nav a.on{background:rgba(255,255,255,.16)}
+header.band{background:var(--brand);color:#fff;padding-block:22px 0;border-bottom:1px solid var(--brand2)}
+.org{display:block;font-size:14px;font-weight:600;color:#b9cbe0;margin-bottom:6px;font-stretch:100%}
+header a.btn{background:#fff;border-color:#fff;color:var(--brand)}
+header select{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+header select option{color:#0f1720}
 header :focus-visible{outline-color:#fff}
-.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
-h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;text-wrap:balance}
-h2{font-size:20px;line-height:1.2;font-weight:800;margin:0 0 4px}
-.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;font-stretch:112%;font-weight:800;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2{font-size:18px;line-height:1.2;font-weight:800;font-stretch:108%;margin:0 0 4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 16px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 select,button,input{font:inherit;font-size:16px;color:var(--ink)}
-select,input{min-height:44px;border:1.5px solid var(--rule);background:var(--bg);border-radius:8px;padding:0 10px}
-button,a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);font-weight:600;cursor:pointer;text-decoration:none;color:var(--ink)}
-button.primary{background:var(--ink);color:var(--bg)}
-button:hover{background:var(--panel)}button.primary:hover{opacity:.88;background:var(--ink)}
+select,input{min-height:44px;border:1px solid var(--rule);background:var(--bg);border-radius:4px;padding:0 10px}
+input:focus{border-color:var(--blue)}
+button,a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:4px;border:1px solid var(--rule);background:var(--bg);font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;color:var(--ink)}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button:hover{background:var(--soft)}button.primary:hover{background:var(--brand2)}
 button:disabled{opacity:.45;cursor:not-allowed}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-nav.scroll{display:flex;gap:4px;overflow-x:auto;margin-top:14px}
-nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px;border-radius:999px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+nav.scroll{display:flex;gap:0;overflow-x:auto;margin-top:18px}
+nav a{flex:none;color:#c9d7e7;text-decoration:none;font-weight:600;font-size:14px;padding:12px 14px 11px;border-bottom:3px solid transparent}
+nav a:hover{color:#fff;border-bottom-color:rgba(255,255,255,.5)}
+#status{font-size:14px;color:var(--mute);margin:0;padding:10px 0}
+.statusbar{border-bottom:1px solid var(--rule);padding-left:max(5vw,16px);padding-right:max(5vw,16px);background:var(--soft)}
 .ov{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
-.meter{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px 20px 12px}
-.meter h2{font-size:17px;margin:0}
+.meter{border:1px solid var(--rule);border-radius:4px;padding:16px 20px 12px}
+.meter h2{font-size:15px;margin:0;color:var(--mute);font-weight:600;font-stretch:100%}
 .meter svg{display:block;width:100%;height:auto;max-width:300px;margin:4px auto 0}
-.mt{width:100%;font-size:15px;margin-top:4px;border-top:1.5px solid var(--ink)}
-.mt td{padding:7px 0}.mt td+td{text-align:right;font-weight:800}
-.verdict h2{font-size:clamp(24px,3.2vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
-.tag{display:inline-block;font-size:14px;font-weight:600;color:#fff;border-radius:999px;padding:3px 12px;margin-bottom:10px}
-svg text{font-family:Figtree,system-ui,sans-serif}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:0;border-top:3px solid var(--blue);margin-top:8px}
+.mt{width:100%;font-size:15px;margin-top:4px;border-top:1px solid var(--ink)}
+.mt td{padding:7px 0;border-bottom:1px solid var(--rule)}.mt td+td{text-align:right;font-weight:800}
+.verdict h2{font-size:clamp(24px,3.2vw,34px);line-height:1.1;font-stretch:108%;margin:0 0 8px;text-wrap:balance}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:#fff;border-radius:3px;padding:3px 10px;margin-bottom:12px}
+svg text{font-family:Archivo,system-ui,sans-serif}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5em),1fr));gap:0;border-top:2px solid var(--ink);margin-top:12px}
 .kpi{padding:14px 16px 12px 0;border-bottom:1px solid var(--rule)}
-.kpi .l{font-size:14px;color:var(--mute)}
-.kpi .v{font-size:28px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.kpi .l{font-size:13px;color:var(--mute);font-weight:600}
+.kpi .v{font-size:28px;font-weight:800;font-stretch:106%;white-space:nowrap}
 .kpi .d{font-size:13px;color:var(--mute)}
 .up{color:var(--red)!important}.down{color:var(--green)!important}
-.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
-.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:18px}
-.stackcol{display:grid;gap:20px}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:20px}
+.panel>h2,.panel>.top h2{padding-bottom:0}
+.stackcol{display:grid;gap:24px}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
-th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--blue);padding:8px 6px}
+th{text-align:left;font-size:12.5px;color:var(--mute);font-weight:700;border-bottom:1px solid var(--ink);padding:8px 6px}
 td{border-bottom:1px solid var(--rule);padding:9px 6px;white-space:nowrap}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right}
 .tk{font-weight:800}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:middle}
 .rows{display:grid;gap:10px}
-.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.4em;gap:10px;align-items:center;font-size:15px}
-.track{height:14px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:7px;overflow:hidden}
-.bar{height:100%;border-radius:7px}
-.row .val{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.heat{display:grid;gap:3px;font-size:13px}
-.heat div{display:grid;place-items:center;min-height:38px;border-radius:4px;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.4em;gap:12px;align-items:center;font-size:15px}
+.track{height:10px;background:var(--track);border-radius:2px;overflow:hidden}
+.bar{height:100%;border-radius:2px}
+.row .val{text-align:right;font-weight:700;white-space:nowrap}
+.heat{display:grid;gap:2px;font-size:13px}
+.heat div{display:grid;place-items:center;min-height:38px;border-radius:2px}
 .heat .h{font-weight:800;background:none}
-.flags{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.flags li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--rule)}
-.flags b{display:block}
+.flags{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.flags li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--rule)}
+.flags li:last-child{border-bottom:0}
+.flags b{display:block;font-weight:700}
 .flags span{color:var(--mute);font-size:14px}
-.sev{width:14px;height:14px;border-radius:50%;margin-top:5px;border:3px solid}
-.sbox{display:grid;grid-template-columns:3.6em repeat(3,minmax(0,1fr));gap:4px;font-size:13px;max-width:420px}
-.sbox div{display:grid;place-items:center;border-radius:6px}
-.sbox .c{aspect-ratio:1.25;font-size:clamp(16px,2.2vw,22px);font-weight:800;border:1px solid var(--rule);font-variant-numeric:tabular-nums}
-.sbox .c.top{outline:3px solid var(--ink);outline-offset:-3px}
+.sev{width:12px;height:12px;border-radius:2px;margin-top:6px;border:6px solid}
+.sbox{display:grid;grid-template-columns:3.6em repeat(3,minmax(0,1fr));gap:3px;font-size:13px;max-width:420px}
+.sbox div{display:grid;place-items:center;border-radius:2px}
+.sbox .c{aspect-ratio:1.25;font-size:clamp(16px,2.2vw,22px);font-weight:800;border:1px solid var(--rule)}
+.sbox .c.top{outline:2px solid var(--ink);outline-offset:-2px}
 .sbox .h{color:var(--mute);font-weight:600;min-height:28px}
 .note{font-size:13px;color:var(--mute);margin-top:12px}
 .empty{color:var(--mute);font-size:15px;padding:8px 0}
-#status{font-size:14px;color:#e6edf5;min-height:1.4em;margin:8px 0 0}
 .efields{display:flex;flex-wrap:wrap;gap:12px 20px;margin:16px 0}
-.efields label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:600}
+.efields label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .efields input{width:9em}
 .ed td{padding:6px 4px;white-space:normal}
 .ed input{width:6.5em;text-align:right}
 .mute{color:var(--mute)}
-.ed .x{min-width:44px;padding:0;justify-content:center;border-color:var(--rule)}
+.ed .x{min-width:44px;padding:0;justify-content:center}
 #dirty{position:sticky;bottom:0;z-index:5;background:var(--brand);color:#fff;padding:10px max(5vw,16px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;font-weight:600}
 #dirty[hidden]{display:none}
-#dirty button{border-color:#fff;color:#fff;background:transparent}
-#dirty button.primary{background:#fff;color:var(--brand)}
-footer{color:var(--mute);font-size:13px;border-top:1px solid var(--rule)}
-footer p{margin:0 0 6px;max-width:80ch}
+#dirty button{border-color:rgba(255,255,255,.6);color:#fff;background:transparent}
+#dirty button.primary{background:#fff;color:var(--brand);border-color:#fff}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--rule);background:var(--soft)}
+footer p{margin:0 0 8px;max-width:90ch}
+footer b{color:var(--ink)}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:680px){.ov{grid-template-columns:minmax(0,1fr)}.meter{max-width:420px;width:100%;margin:0 auto}}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.hide-s{display:none}.row{grid-template-columns:7.5em minmax(0,1fr) 4em}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.hide-s{display:none}.row{grid-template-columns:7.5em minmax(0,1fr) 4em}.panel{padding:16px}}
 @media(prefers-reduced-motion:no-preference){#ptr{animation:sweep 1s cubic-bezier(.2,.8,.2,1) both}@keyframes sweep{from{transform:rotate(-135deg)}}}
-.edgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:16px}
-h3{font-size:17px;margin:0 0 10px}
+.edgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-top:20px;padding-top:20px;border-top:1px solid var(--rule)}
+h3{font-size:15px;font-weight:800;margin:0 0 12px}
 .look{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
-.look label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:600}
+.look label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 #q{width:9em;text-transform:uppercase}#qpct{width:7em}
-.card{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:16px}
-.ch span{display:block;color:var(--mute);font-size:14px}.cn{font-size:20px;line-height:1.2}
+.card{background:var(--soft);border:1px solid var(--rule);border-radius:4px;padding:16px}
+.ch span{display:block;color:var(--mute);font-size:14px}.cn{font-size:20px;line-height:1.2;font-stretch:106%}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(9em,1fr));gap:12px 16px;margin:14px 0}
-.stats dt{font-size:13px;color:var(--mute)}.stats dd{margin:0;font-size:20px;font-weight:800;white-space:nowrap}.stats small{font-size:13px;color:var(--mute)}
-.rng{font-size:13px;color:var(--mute)}.rt{position:relative;height:6px;background:var(--track);border-radius:3px;margin:8px 0 4px}
-.rt i{position:absolute;top:-5px;width:4px;height:16px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}.rl{display:flex;justify-content:space-between}
-.impact{margin-top:14px;padding:12px;border-radius:8px;background:var(--panel);border-left:4px solid var(--gray);font-size:15px}
+.stats dt{font-size:12.5px;color:var(--mute);font-weight:600}.stats dd{margin:0;font-size:20px;font-weight:800;white-space:nowrap}.stats small{font-size:13px;color:var(--mute)}
+.rng{font-size:13px;color:var(--mute)}.rt{position:relative;height:6px;background:var(--track);border-radius:2px;margin:8px 0 4px}
+.rt i{position:absolute;top:-5px;width:3px;height:16px;background:var(--ink);transform:translateX(-50%)}.rl{display:flex;justify-content:space-between}
+.impact{margin-top:14px;padding:12px 14px;border-radius:4px;background:var(--bg);border:1px solid var(--rule);border-left:4px solid var(--gray);font-size:15px}
 .impact.worse{border-left-color:#c2410c}.impact.better{border-left-color:#00804a}.impact span{display:block;color:var(--mute);font-size:14px;margin-top:4px}
-#hold tr[data-t]{cursor:pointer}#hold tr[data-t]:hover{background:var(--bg)}
+#hold tr[data-t]{cursor:pointer}#hold tr[data-t]:hover{background:var(--soft)}
 @media(max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -129,15 +132,15 @@ h3{font-size:17px;margin:0 0 10px}
       <h1><span class="org">SWOSU Investment Group</span>Portfolio risk</h1>
       <div class="actions">
         <select id="horizon" aria-label="Look-back period"><option value="252">Last 1 year</option><option value="2000" selected>Last 3 years</option></select>
-        <a class="btn" href="#edit">Edit holdings</a>
+        <a class="btn" href="#edit">Edit portfolio</a>
       </div>
     </div>
     <nav class="scroll" aria-label="Sections">
       <a href="#overview">Overview</a><a href="#holdings">Holdings</a><a href="#stylebox">Style box</a><a href="#allocation">Allocation</a><a href="#stress">Stress tests</a><a href="#correlation">Correlation</a><a href="#flags">Risk flags</a><a href="#edit">Edit</a>
     </nav>
-    <p id="status" role="status">Loading prices and the group's portfolio…</p>
   </div>
 </header>
+<div class="statusbar"><div class="wrap"><p id="status" role="status">Loading prices and the group's portfolio…</p></div></div>
 
 <main>
 <section class="band" id="overview">
@@ -227,7 +230,7 @@ h3{font-size:17px;margin:0 0 10px}
           <button id="qadd" class="primary" disabled>Add to portfolio</button>
         </div>
         <datalist id="tickers"></datalist>
-        <div id="card" class="card"><p class="empty">Type a ticker to see its statistics and what adding it would do to the risk score. The data covers every US-listed stock and ETF plus popular mutual funds and money-market funds; search by ticker or name. Anything else on Yahoo Finance can be added and is fetched at the next refresh.</p></div>
+        <div id="card" class="card"><p class="empty">Type a ticker to see its statistics and what adding it would do to the risk score. The data covers every US-listed stock and ETF, the largest mutual funds, every bond fund, private credit interval funds and money-market funds; search by ticker or name. Anything else on Yahoo Finance can be added and is fetched at the next refresh.</p></div>
       </div>
       <div>
         <h3>Holdings</h3>
@@ -252,8 +255,8 @@ h3{font-size:17px;margin:0 0 10px}
 
 <footer class="band"><div class="wrap">
   <p id="srcNote">Prices and statistics from Yahoo Finance, refreshed by Claude on request.</p>
-  <p>Covers every US-listed stock and ETF (from the Nasdaq and NYSE symbol directories), popular mutual funds and money-market funds, and any other Yahoo Finance ticker a member adds (money-market funds count as cash, with a steady $1 price). Stock size uses market cap (large $15B+, mid $3–15B); style ranks forward P/E, price/book, revenue growth and dividend yield across the S&amp;P 500; fund size and style come from their category. Volatility, beta, drawdown, Sharpe ratio (4% risk-free rate) and correlations use daily returns over the chosen period at today's weights. Value at risk is parametric (1.645 × daily volatility). Stress tests apply each scenario's approximate market, bond and gold moves: 2008 (stocks −51%), 2020 (−34%), 2022 (stocks −25%, bonds −17%), a 20% tech sell-off and a 10% correction.</p>
-  <p>SWOSU Investment Group · for education and discussion, not investment advice.</p>
+  <p><b>Coverage.</b> Every US-listed stock and ETF (Yahoo's screener and the Nasdaq and NYSE symbol directories), the 10,000 largest mutual fund share classes, every bond mutual fund, listed private credit and private-markets interval funds, money-market funds, and any other Yahoo Finance ticker a member adds (money-market funds count as cash, with a steady $1 price). Stock size uses market cap (large $15B+, mid $3–15B); style ranks forward P/E, price/book, revenue growth and dividend yield across the S&amp;P 500; fund size and style come from their category. Volatility, beta, drawdown, Sharpe ratio (4% risk-free rate) and correlations use daily returns over the chosen period at today's weights. Value at risk is parametric (1.645 × daily volatility). Stress tests apply each scenario's approximate market, bond and gold moves: 2008 (stocks −51%), 2020 (−34%), 2022 (stocks −25%, bonds −17%), a 20% tech sell-off and a 10% correction. Private credit funds take half the stock move and private-markets funds 80% of it, because their appraised prices understate risk.</p>
+  <p><b>SWOSU Investment Group</b> · for education and discussion, not investment advice.</p>
 </div></footer>
 
 <script>
@@ -263,7 +266,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const CLSNAME={Equity:'Stocks',ETF:'Stock & mixed funds',Bond:'Bonds',Commodity:'Commodities',Cash:'Cash'};
 const CLSCOL={Equity:'var(--blue)',ETF:'var(--green)',Bond:'var(--amber)',Commodity:'var(--red)',Cash:'var(--gray)'};
 const SIZES=['Large','Mid','Small'],STYLES=['Value','Blend','Growth'];
-const BROAD=['Diversified','International','Fixed income','Commodities'];
+const PRIV=['Private credit','Private markets'];
+const BROAD=['Private markets','Diversified','International','Fixed income','Commodities'];
 const BANDS=[['Conservative',0,15],['Moderate',15,50],['Aggressive',50,85],['Very Aggressive',85,101]];
 const RF=0.04;
 const SC=[['2008 financial crisis',-.51,.06,.04,0],['2020 Covid crash',-.34,.03,-.04,0],['2022 rate shock',-.25,-.17,-.02,-.1],['Tech sell-off',-.1,.02,.02,-.2],['Market correction',-.1,.01,.02,0]];
@@ -287,6 +291,7 @@ const norm=v=>{
 const clone=o=>JSON.parse(JSON.stringify(o));
 const cur=()=>draft||saved;
 const info=t=>U?.t?.[t]||null;
+const IDX=new Map();const known=t=>IDX.has(t);const nameOf=t=>info(t)?.n||IDX.get(t)?.[0]||'';
 
 const mean=a=>a.reduce((s,x)=>s+x,0)/(a.length||1);
 const cov=(a,b)=>{const ma=mean(a),mb=mean(b);let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-ma)*(b[i]-mb);return s/((a.length-1)||1)};
@@ -297,12 +302,12 @@ const level=s=>BANDS.find(([,lo,hi])=>s>=lo&&s<hi)[0];
 const horizonN=()=>Math.min(+$('horizon').value,RR.dates.length-1);
 const rcache={};
 const rets=t=>{const N=horizonN(),k=t+'|'+N;if(!rcache[k]){const a=RR.r[t];if(!a)return null;rcache[k]=a.slice(-N).map(x=>x/1e4)}return rcache[k]};
-// Price history is split into returns/A.json … returns/Z.json (0.json for tickers starting with a digit); load only the parts in use.
-const shardOf=t=>{const c=(t||'')[0]||'0';return c>='A'&&c<='Z'?c:'0'};
+// Statistics and price history are split into data/0.json … data/127.json by a hash of the ticker (same hash as build_universe.py); load only the parts in use.
+const shardOf=t=>{let h=0;for(const ch of String(t||''))h=(h*31+ch.charCodeAt(0))%1000003;return h%(U?.shards||128)};
 const shardDone={},shardWait={},shardFail={};
-function loadShard(k){return shardWait[k]||(shardWait[k]=fetch(`returns/${k}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()})
-  .then(d=>{Object.assign(RR.r,d?.r||{});shardDone[k]=true}).catch(()=>{shardFail[k]=true}).finally(()=>{delete shardWait[k]}))}
-const needShards=ts=>[...new Set(ts.filter(t=>info(t)).map(shardOf))].filter(k=>!shardDone[k]&&!shardFail[k]);
+function loadShard(k){return shardWait[k]||(shardWait[k]=fetch(`data/${k}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()})
+  .then(d=>{for(const [t,v] of Object.entries(d?.t||{})){if(Array.isArray(v.r))RR.r[t]=v.r;delete v.r;U.t[t]=v}shardDone[k]=true}).catch(()=>{shardFail[k]=true}).finally(()=>{delete shardWait[k]}))}
+const needShards=ts=>[...new Set(ts.filter(known).map(shardOf))].filter(k=>!shardDone[k]&&!shardFail[k]);
 async function ensureShards(ts){const ks=needShards(ts);if(!ks.length)return false;await Promise.all(ks.map(loadShard));return true}
 let pendingRender=false;
 function need(ts){if(pendingRender)return;pendingRender=true;$('status').textContent='Loading price history…';ensureShards(ts).then(()=>{pendingRender=false;showStatus();renderAll()})}
@@ -318,7 +323,7 @@ function compute(pf){
   const vp=cov(p,p);
   live.forEach(r=>{r.vol=Math.sqrt(cov(r.r,r.r)*252);r.rc=vp?r.w*cov(r.r,p)/vp:0;r.beta=vb?cov(r.r,br)/vb:1});
   const S=stats(p,V),B=stats(br,V);S.beta=vb?cov(p,br)/vb:0;
-  const shock=(r,s)=>r.cls==='Cash'?0:r.cls==='Bond'?s[2]:r.cls==='Commodity'?s[3]:s[1]*Math.max(0,Math.min(2.5,r.beta))+(r.sector==='Technology'?s[4]:0);
+  const shock=(r,s)=>r.cls==='Cash'?0:r.sector==='Private credit'?s[1]*.5:r.sector==='Private markets'?s[1]*.8:r.cls==='Bond'?s[2]:r.cls==='Commodity'?s[3]:s[1]*Math.max(0,Math.min(2.5,r.beta))+(r.sector==='Technology'?s[4]:0);
   const stress=SC.map(s=>[s[0],live.reduce((a,r)=>a+r.w*shock(r,s),0)]);
   return {rows,live,V,sum,cashW,S,B,stress,score:live.length?S.score:null,day:rows.reduce((s,r)=>s+r.day,0)};
 }
@@ -415,6 +420,7 @@ function renderAll(){
   for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++)if(C[i][j]>.85)F.push(['var(--amber)',`${top[i].t} and ${top[j].t} move almost together`,`Correlation ${C[i][j].toFixed(2)}: they add little diversification to each other.`]);
   const bond=cls.Bond||0;if(score>hi&&bond<.15)F.push(['var(--amber)',`Bonds are only ${pct(bond,0)}`,'Little cushion if stocks fall.']);
   const cashAll=cls.Cash||0;F.push(cashAll<.03?['var(--amber)',`Cash is ${pct(cashAll,0)}`,'Under 3%: rebalancing may need forced sales.']:['var(--green)',`Cash buffer is ${pct(cashAll,0)}`,'Enough to rebalance without selling (money-market funds count as cash).']);
+  const priv=live.filter(r=>PRIV.includes(r.sector));if(priv.length)F.push(['var(--amber)',`${priv.map(r=>r.t).join(', ')}: private ${priv.some(r=>r.sector==='Private credit')?'credit':'markets'} prices are appraised, not traded`,'Their reported prices move smoothly, so volatility and beta look lower than the real risk. Stress tests treat them like high-yield credit or stocks instead, and they can limit withdrawals.']);
   rows.filter(r=>!r.ok).forEach(r=>F.push(['var(--blue)',`${r.t} has no data yet`,'It is left out of the figures until Claude refreshes the data with it included.']));
   $('flagList').innerHTML=F.map(([c,t,s])=>`<li><i class="sev" style="border-color:${c}"></i><div><b>${esc(t)}</b><span>${esc(s)}</span></div></li>`).join('');
   renderTotal(R);renderCard();
@@ -432,7 +438,7 @@ function renderCard(){
   const t=clean($('q').value),card=$('card'),btn=$('qadd'),p=Math.max(0,Math.min(100,+$('qpct').value||0));
   if(!t||!U||!RR||!cur()){btn.disabled=true;return}
   const u=info(t),held=cur().holdings.find(h=>h.t===t);
-  if(u&&!RR.r[t]&&!shardFail[shardOf(t)]){card.innerHTML=`<p class="empty">Loading ${esc(t)}…</p>`;need([t]);return}
+  if(known(t)&&!u&&!shardFail[shardOf(t)]){card.innerHTML=`<p class="empty">Loading ${esc(t)}…</p>`;need([t]);return}
   btn.disabled=false;btn.textContent=held?`Set to ${num(p)}%`:'Add to portfolio';
   if(!u){card.innerHTML=`<p class="empty"><b>${esc(t)}</b> isn't in the data yet. The data covers every US-listed stock and ETF plus popular mutual funds and money-market funds. You can still add it: when you save, the next data refresh looks it up on Yahoo Finance and keeps it from then on.</p>`;return}
   const r=rets(t),vol=r?Math.sqrt(cov(r,r)*252):null,br=rets(U.bench),beta=r?cov(r,br)/cov(br,br):null,mdd=r?maxDD(r):null;
@@ -461,7 +467,7 @@ function renderTotal(R){
 function buildEditor(){
   const pf=cur();if(!pf)return;
   $('pval').value=pf.value;$('cLo').value=pf.comfort[0];$('cHi').value=pf.comfort[1];
-  $('edRows').innerHTML=pf.holdings.map((h,i)=>{const u=info(h.t);return `<tr data-i="${i}"><td><b>${esc(h.t)}</b><br><small class="mute">${esc((u?.n||'Not in data yet').slice(0,30))}</small></td><td class="hide-s">${esc(u?.sec||'–')}</td><td class="n"><input data-f="pct" type="number" min="0" max="100" step="0.5" value="${h.pct}" aria-label="${esc(h.t)} allocation percent"></td><td><button class="x" data-rm="${i}" aria-label="Remove ${esc(h.t)}">✕</button></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">No holdings yet. Look one up on the left.</td></tr>';
+  $('edRows').innerHTML=pf.holdings.map((h,i)=>{const u=info(h.t);return `<tr data-i="${i}"><td><b>${esc(h.t)}</b><br><small class="mute">${esc((nameOf(h.t)||'Not in data yet').slice(0,30))}</small></td><td class="hide-s">${esc(u?.sec||'–')}</td><td class="n"><input data-f="pct" type="number" min="0" max="100" step="0.5" value="${h.pct}" aria-label="${esc(h.t)} allocation percent"></td><td><button class="x" data-rm="${i}" aria-label="Remove ${esc(h.t)}">✕</button></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">No holdings yet. Look one up on the left.</td></tr>';
 }
 function syncButtons(){
   const dirty=!!draft;
@@ -478,7 +484,7 @@ $('edRows').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');i
 $('q').addEventListener('input',()=>{suggest();renderCard()});
 function suggest(){const v=$('q').value.trim(),q=v.toUpperCase(),lq=v.toLowerCase();if(!q){$('tickers').innerHTML='';return}
   const exact=[],pre=[],name=[];for(const e of SEARCH){if(e[0]===q)exact.push(e);else if(e[0].startsWith(q))pre.push(e);else if(lq.length>=3&&e[1].includes(lq))name.push(e);if(pre.length+name.length>200)break}
-  $('tickers').innerHTML=[...exact,...pre.sort((a,b)=>a[0].length-b[0].length),...name].slice(0,40).map(([t])=>`<option value="${esc(t)}">${esc(U.t[t].n)}</option>`).join('')}$('qpct').addEventListener('input',renderCard);
+  $('tickers').innerHTML=[...exact,...pre.sort((a,b)=>a[0].length-b[0].length),...name].slice(0,40).map(([t])=>`<option value="${esc(t)}">${esc(nameOf(t))}</option>`).join('')}$('qpct').addEventListener('input',renderCard);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('qadd').disabled)$('qadd').click()});
 $('qadd').addEventListener('click',()=>{const t=clean($('q').value),p=Math.max(0,Math.min(100,+$('qpct').value||0));if(!t)return;
   let how='';edit(d=>{const h=d.holdings.find(h=>h.t===t),old=h?h.pct:null;if(h)h.pct=p;else d.holdings.push({t,pct:p});how=fit(d,t,old)});buildEditor();edMsg(`${t} set to ${num(p)}%. ${how} Save to share it with the group.`)});
@@ -499,7 +505,7 @@ async function write(doc,okMsg){
 const save=async()=>{if(!draft)return;const d=norm(draft);const prev=clone(saved);
   if(await write(d,'Saved for the group at')){undoStack.push(prev);draft=null;saved=d;buildEditor();syncButtons();renderAll();requestRefresh(d)}};
 async function requestRefresh(pf){if(!reqRef)return;const tickers=pf.holdings.map(h=>h.t);
-  try{await reqRef.set({at:new Date().toISOString(),tickers,missing:tickers.filter(t=>!U?.t?.[t])})}catch(e){}}
+  try{await reqRef.set({at:new Date().toISOString(),tickers,missing:tickers.filter(t=>!known(t))})}catch(e){}}
 function showStatus(){const st=$('status');if(!baseStatus)return;const at=req?.at?new Date(req.at):null,asOf=U?new Date(U.asOf):null;
   st.textContent=at&&!isNaN(at)&&asOf&&at>asOf?`${baseStatus.replace(/ Ask Claude to refresh\.$/,'')} Data refresh requested ${at.toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}; the figures update when Claude publishes new data.`:baseStatus}
 $('save').addEventListener('click',save);$('save2').addEventListener('click',save);
@@ -509,16 +515,17 @@ $('horizon').addEventListener('change',renderAll);
 async function load(){
   const st=$('status');
   try{
-    const u=await fetch('universe.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
-    if(!u?.t?.[u.bench])throw 0;
-    U=u;
-    SEARCH=Object.entries(U.t).map(([t,v])=>[t,String(v.n||'').toLowerCase()]).sort((a,b)=>a[0]<b[0]?-1:1);
+    const x=await fetch('index.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+    if(typeof x?.list!=='string'||!x.bench)throw 0;
+    U={asOf:x.asOf,source:x.source,bench:x.bench,shards:x.shards||128,dates:x.dates,t:{}};IDX.clear();
+    for(const line of x.list.split('\n')){const [t,n,k]=line.split('\t');if(t)IDX.set(t,[n||t,k||'S'])}
+    SEARCH=[...IDX].map(([t,[n]])=>[t,n.toLowerCase()]);
     buildEditor();
     if(!Array.isArray(U.dates))throw 0;
     RR={dates:U.dates,r:{}};
     await loadShard(shardOf(U.bench));if(!RR.r[U.bench])throw 0;
     const when=new Date(U.asOf),w=isNaN(when)?'':when.toLocaleString([],{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
-    baseStatus=`${Object.keys(U.t).length.toLocaleString()} stocks and funds from ${String(U.source||'Yahoo Finance')}, as of ${w}. Ask Claude to refresh.`;showStatus();
+    baseStatus=`${IDX.size.toLocaleString()} stocks and funds from ${String(U.source||'Yahoo Finance')}, as of ${w}. Ask Claude to refresh.`;showStatus();
     $('srcNote').textContent=`Prices and statistics from ${String(U.source||'Yahoo Finance')}, last refreshed by Claude ${w}.`;
     buildEditor();renderAll();
   }catch(e){st.textContent='Market data could not be loaded. Ask Claude to refresh it.'}
